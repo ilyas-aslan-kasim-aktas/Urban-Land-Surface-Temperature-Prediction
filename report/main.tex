@@ -1,0 +1,197 @@
+%%%%%%%% AID202 PROGRESS REPORT -- based on the course template (ICML 2023 style) %%%%%%%%
+%
+% NOT: Bu dosya bir İSKELET. Bölüm metinlerini kendi cümlelerinizle yazın
+% (hocanın kuralı: "written in your own words"). Her bölümdeki % ile başlayan
+% Türkçe yorumlar ne yazılacağını ve kullanılacak sayıları söylüyor; teslim
+% etmeden önce silebilirsiniz (PDF'te görünmezler).
+%
+% Sınır: 5 sayfa + kaynakça. Tablolar tables/ klasöründen, grafikler
+% figures/ klasöründen otomatik geliyor (notebook'tan üretildi).
+%
+% Derleme: Overleaf'e report/ klasörünün tamamını yükleyin ya da
+%   pdflatex main && bibtex main && pdflatex main && pdflatex main
+
+\documentclass{article}
+
+\usepackage[T1]{fontenc}   % Turkish characters in author names (ş, İ, ı)
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subfigure}
+\usepackage{booktabs}
+\usepackage{float}    % [H]: keep tables/figures exactly where they are in the text
+\usepackage{hyperref}
+
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+% [accepted] -> author names are shown (non-anonymous version)
+\usepackage[accepted]{icml2023}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+% Let floats (tables/figures) stay closer to where they are referenced
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{2}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+
+\icmltitlerunning{Cross-City Generalization of ML Models for Urban LST Prediction}
+
+\begin{document}
+
+\twocolumn[
+\icmltitle{Cross-City Generalization of Machine Learning Models \\
+           for Urban Land Surface Temperature Prediction}
+
+\begin{icmlauthorlist}
+\icmlauthor{Kasım Aktaş}{hu}
+\icmlauthor{İlyas Aslan}{hu}
+\end{icmlauthorlist}
+
+% TODO: bölüm adını kontrol edin
+\icmlaffiliation{hu}{Department of Artificial Intelligence Engineering, Hacettepe University, Ankara, Türkiye}
+
+% TODO: e-posta adreslerinizi yazın
+\icmlcorrespondingauthor{Kasım Aktaş}{email@example.com}
+\icmlcorrespondingauthor{İlyas Aslan}{email@example.com}
+
+\icmlkeywords{Land Surface Temperature, Landsat, Ridge Regression, Transferability}
+
+\vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+In this study, we examine how well machine learning models trained on Landsat~8-derived NDVI, NDBI and albedo in one city can predict land surface temperature (LST) in another, previously unseen city. Using two datasets for Ankara and Konya, we evaluate Ridge regression models in both directions and compare within-city and cross-city performance on the same test samples. On the main dataset, where the scenes of the two cities were acquired on the same days, the cross-city model performed worse in all 30 splits, and the RMSE increased by 0.32--0.50\,$^\circ$C on average. On the 2021 dataset, where the summer scenes were acquired on different days, this increase rises to about 0.9\,$^\circ$C, and most of the error comes from a constant, scene-specific shift. We also observe that the effect of urbanization on temperature is city-specific: the city is warmer than its rural surroundings in Konya but cooler in Ankara, and the models fail to capture this difference in Ankara. In the next stage, Random Forest, a mean-temperature baseline and a spatial block split will be added.
+\end{abstract}
+
+%=====================================================================
+\section{Problem Description}
+\label{sec:problem}
+Land surface temperature (LST) is the temperature of the Earth's surface as measured by satellites. In cities, LST rises as vegetation cover decreases and built-up areas expand. This makes LST important for understanding urban heat islands, health risks and energy consumption. LST can be derived free of charge from satellites such as Landsat, and because it is related to vegetation (NDVI), built-up density (NDBI) and surface reflectivity (albedo), it can be predicted from these features with machine learning.
+
+Most studies in the literature train a model in a single city and test it in the same city \citep{ismaila2023spatial, hoang2025data}. However, cities differ in urban structure, climate and satellite acquisition dates, so there is no guarantee that a model that works well in one city will also work well in another. If models could be applied to a new city without retraining, LST could also be predicted for cities with limited data, saving time and cost in urban planning.
+
+Our research question is: \emph{How well can a model trained on Landsat-derived features in one city predict LST in another, previously unseen city?} We study Ankara and Konya, two cities that are close to each other but have different urban structures. We hypothesize that Random Forest will outperform Ridge Regression if the relationships are nonlinear, but that both models will lose performance when applied to the other city. At this stage of the project, the within-city and cross-city evaluation has been completed with Ridge Regression; Random Forest and the baseline will be added in the next stage.
+
+%=====================================================================
+\section{Related Work}
+\label{sec:related}
+\textbf{Spatial regression for LST.} \citet{ismaila2023spatial} modeled LST in Yola, Nigeria, using Landsat~8 and SRTM elevation data at 30\,m resolution. NDBI, NDVI, MNDWI (a water index), albedo and elevation were used as explanatory variables. To address the problems caused by nearby pixels being similar to each other (spatial autocorrelation), spatial lag and spatial error models were used instead of classical regression, and the models were evaluated with 5-fold cross-validation. This work shows that spatial dependence should not be ignored when modeling LST; for this reason, we split our data by grid cell.
+
+\textbf{Interpretable machine learning for LST.} \citet{hoang2025data} modeled LST in the urban center of Da Nang, Vietnam, using Landsat~8 data from the dry seasons of 2014, 2019 and 2024. They used 12 variables, including built-up density, green space density, NDVI, NDBI, a water index, distance to the coast and rivers, and topography. LightGBM, Random Forest, SVM and a deep neural network were compared; LightGBM performed best, with $R^2$ values between 0.85 and 0.92. According to their SHAP analysis, built-up density and green space density have the strongest influence on LST. However, the models were trained and tested within the same city, and their transferability to another city was not examined.
+
+\textbf{Cross-city transferability.} \citet{zaki2026transferability} examined how well a method that downscales LST from 30\,m to 10\,m transfers across 16 cities in different climate zones. This work shows that the transferability of LST models to different cities is a current research topic.
+
+\textbf{Our contribution.} Most of the reviewed studies train a model in one city and test it in the same city. In contrast, our study trains a model in one city and tests it in another, previously unseen city, repeats the experiment in both directions (Ankara $\rightarrow$ Konya and Konya $\rightarrow$ Ankara), and also examines how the satellite acquisition date affects the results.
+
+%=====================================================================
+\section{Methodology}
+\label{sec:method}
+\textbf{Type of approach.} In this project we do not develop a new machine learning method. Instead, we carry out an \emph{evaluation study} using existing, widely used regression methods. Our contribution lies not in the method but in the evaluation design: we train models in one city, test them in another, and compare within-city and cross-city performance on the same test samples.
+
+\textbf{Model: Ridge regression.} Our base model is Ridge regression, which adds an L2 penalty on the size of the coefficients to linear regression:
+\begin{equation}
+\hat{\mathbf{w}} = \arg\min_{\mathbf{w}} \; \lVert \mathbf{y} - X\mathbf{w} \rVert_2^2 + \alpha \lVert \mathbf{w} \rVert_2^2 ,
+\end{equation}
+where $\mathbf{y}$ contains the LST values, $X$ is the feature matrix and $\alpha$ is the regularization coefficient. We chose Ridge because it is a simple and interpretable linear model, its coefficients allow us to examine the effect of each feature, and it serves as a reference for the Random Forest comparison planned in our proposal.
+
+\textbf{Two datasets.} We use two complementary datasets (details, scene dates and sample sizes are given in \cref{sec:experiments}):
+\begin{itemize}
+\item \emph{Main dataset (2024--2025):} For each city, a circular area around the city center was selected and divided into grid cells. For each cell, NDVI, NDBI, albedo and LST were computed as the mean of the pixels inside the cell. This dataset covers the whole region without an urban/rural distinction, and the scenes of the two cities were acquired on the same dates.
+\item \emph{Second dataset (2021):} This dataset consists of pixels taken from specific areas labelled as \emph{urban} and \emph{rural} in each city. There is one winter and one summer scene per city, and the summer scenes of the two cities were acquired on different dates. This dataset lets us test whether our findings also hold under a different sampling design and different acquisition dates.
+\end{itemize}
+
+\textbf{Inputs and preprocessing.} Albedo is not a direct satellite product; it is computed from the Landsat~8 surface reflectance bands during preprocessing. In the main dataset this was done during preprocessing in Google Earth Engine. Since the 2021 file does not contain albedo, we computed it from the same bands with the formula of \citet{liang2001narrowband}:
+\begin{equation}
+\text{albedo} = 0.356\,\rho_2 + 0.130\,\rho_4 + 0.373\,\rho_5 + 0.085\,\rho_6 + 0.072\,\rho_7 - 0.0018 ,
+\end{equation}
+where $\rho_i$ is the surface reflectance of Landsat~8 OLI band $i$ (B2: blue, B4: red, B5: near infrared, B6 and B7: shortwave infrared). The 49 pixels with reflectance outside $[0, 1]$ were considered invalid and removed.
+
+The numerical features (NDVI, NDBI and albedo) are standardized to zero mean and unit variance. The standardization parameters are computed from the training data only; in cross-city testing, the parameters of the city the model was trained on are used. As a categorical feature, the acquisition date (main dataset) or the season (2021 dataset) is one-hot encoded. This feature allows the model to learn the temperature level caused by the overall weather conditions of that day. All steps are implemented in a single scikit-learn pipeline \citep{pedregosa2011sklearn}.
+
+\textbf{Data splitting and hyperparameter selection.} The data are split \emph{by grid cell} into 60\% training, 20\% validation and 20\% test. All observations of the same cell from different dates always fall into the same set, so the model cannot ``memorize'' a test cell from another date. In the 2021 dataset, the pixel location (longitude, latitude) is used as the group instead of the grid cell. The value of $\alpha$ is selected from 50 logarithmically spaced values between $10^{-3}$ and $10^{4}$ as the one that minimizes the validation RMSE. With the selected $\alpha$, the final model is retrained on the training and validation data together; the test set is never used in this process.
+
+\textbf{Separate models per season (2021 dataset).} In the 2021 dataset, summer and winter differ by about 30\,$^\circ$C, and the relationship between the surface features and LST changes with the season (e.g., the NDVI--LST correlation is about $-0.5$ in summer and about $-0.1$ in winter). Because a single model for both seasons gives almost uninformative winter predictions (winter $R^2 \approx 0$), a separate Ridge model is trained for each season.
+
+\textbf{Models to be added in the next stage.} (i) A \emph{mean-temperature baseline}, which predicts the mean LST of the training data, will show whether the other models actually learn something. (ii) \emph{Random Forest}, which can capture nonlinear relationships, will be used to test our hypothesis that it outperforms Ridge. Both will use the same features, the same splits and the same test samples.
+
+%=====================================================================
+\section{Experimental Evaluation}
+\label{sec:experiments}
+
+\subsection{Datasets}
+All data were prepared from Landsat~8 Collection~2 Level-2 products with Google Earth Engine \citep{gorelick2017gee}. A summary of the two datasets is given in \cref{tab:data}.
+
+\emph{Main dataset:} six scenes from the summers of 2024 and 2025 (21 June, 31 July and 16 August 2024; 24 June, 10 July and 11 August 2025). Because the two cities lie on the same Landsat path, their scenes were acquired on the same days. Cell--date records with less than 95\% valid pixels were removed. After filtering, 496 cells (2,953 records) remain for Ankara and 499 cells (2,961 records) for Konya.
+
+\emph{2021 dataset:} one winter scene (5 February 2021, the same day for both cities) and one summer scene (31 July for Ankara and 29 June 2021 for Konya, i.e.\ different days) per city, with 11,765 pixels for Ankara and 17,063 for Konya.
+
+\input{tables/tab_data}
+
+\subsection{Evaluation Protocol}
+\textbf{Metrics.} We report RMSE, MAE and $R^2$; RMSE and MAE are in $^\circ$C.
+
+\textbf{Within-city vs.\ cross-city comparison.} Both cities are split with the same random seed and one model is trained per city. Then, on each city's test set, both that city's own model (within-city) and the other city's model (cross-city) are evaluated. The two models are therefore compared on \emph{the same test samples}, and the difference between them comes only from the city the model was trained on. The experiment is run in both directions.
+
+\textbf{Repeated splits.} To show that the results do not depend on a single random split, the experiment is repeated with 30 different seeds on the main dataset and 10 on the 2021 dataset.
+
+\textbf{Statistical test.} For each grid cell in the test set, the mean squared error of both models is computed, and whether the cross-city model is worse is tested with a one-sided paired Wilcoxon signed-rank test \citep{wilcoxon1945}. Since different dates of the same cell are not independent, the test is performed at the cell level.
+
+\textbf{Additional analyses on the 2021 dataset.} Results are reported per season and separately for urban and rural pixels. We also examine how accurately the models predict the urban $-$ rural mean temperature difference in the test city.
+
+\subsection{Preliminary Results}
+\textbf{Main dataset.} \cref{tab:main} and \cref{fig:box} show the results over 30 different splits. The within-city RMSE is $2.03 \pm 0.10$\,$^\circ$C for Ankara and $2.16 \pm 0.12$\,$^\circ$C for Konya. When the model is applied to the other city, the RMSE rises to 2.53\,$^\circ$C on the Ankara test set and to 2.48\,$^\circ$C on the Konya test set. The mean increase is $+0.50$\,$^\circ$C for Ankara and $+0.32$\,$^\circ$C for Konya, and the cross-city model performed worse in \emph{all 30 splits}. The effect is asymmetric: the model trained in Konya transfers less well to Ankara. The cell-level Wilcoxon test is significant on the Ankara test set ($p < 0.001$) but not on the Konya test set ($p = 0.20$); that is, the drop of the Ankara model in Konya is smaller and less consistent across cells.
+
+\input{tables/tab_main_cross}
+
+\begin{figure}[H]
+\vskip 0.1in
+\begin{center}
+\centerline{\includegraphics[width=\columnwidth]{figures/seed_boxplot_main.pdf}}
+\caption{Main dataset: test RMSE of within-city and cross-city Ridge models over 30 random grouped splits.}
+\label{fig:box}
+\end{center}
+\vskip -0.2in
+\end{figure}
+
+\textbf{2021 dataset: effect of the acquisition date.} \cref{tab:2021} shows the results per season. In \emph{winter}, when both cities were imaged on the same day, the cross-city drop is very small, about $+0.05$\,$^\circ$C. In \emph{summer}, when the scenes were acquired on different days, the drop is about $+0.9$\,$^\circ$C, and for Ankara the cross-city $R^2$ falls below zero ($-0.30$), meaning the model performs worse than simply predicting the mean. Most of the summer error comes from a constant shift (bias): the Konya model predicts Ankara on average 2.6\,$^\circ$C too cool, and the Ankara model predicts Konya 2.6\,$^\circ$C too warm. When this shift is removed, the cross-city RMSE drops to the within-city level (Ankara: $4.13 \rightarrow \approx 3.25$, within-city 3.24; Konya: $4.49 \rightarrow \approx 3.66$, within-city 3.66). This shows that the spatial pattern (which areas are warmer) transfers well between cities, but the scene-specific temperature level does not. It also explains why the drop looks small in the main dataset: the scenes of the two cities were acquired on the same days.
+
+Note that when both seasons of the 2021 data are evaluated together, $R^2$ is about 0.96, but this value comes almost entirely from the summer--winter difference; we therefore report within-season metrics. Within a season, $R^2$ is about 0.20--0.42 in summer and 0.12--0.13 in winter; the pixel-level data are noisier than the grid-cell averages.
+
+\input{tables/tab_2021_cross}
+
+
+\textbf{Effect of urbanization on temperature.} \cref{tab:uhi} shows the observed and predicted urban $-$ rural temperature difference on the test set. In \emph{Konya}, the city is 1.67\,$^\circ$C warmer than the rural area in summer, and both models predict this difference correctly ($+1.76$ and $+1.69$\,$^\circ$C). In \emph{Ankara}, however, the city is 3.06\,$^\circ$C \emph{cooler} than the rural area, yet both models predict a small positive difference ($+0.23$ and $+0.28$\,$^\circ$C). In Ankara, rural areas are warmer despite their higher NDVI; this difference cannot be explained by NDVI, NDBI and albedo. This result indicates that the effect of urbanization on temperature is city-specific and is a structural factor that limits cross-city generalization.
+
+\input{tables/tab_2021_uhi}
+
+% Optional (if there is space):
+% \begin{figure}[t]
+% \begin{center}
+% \centerline{\includegraphics[width=\columnwidth]{figures/alpha_curve_ankara.pdf}}
+% \caption{Train and validation RMSE of Ridge on Ankara as a function of $\alpha$.}
+% \label{fig:alpha}
+% \end{center}
+% \end{figure}
+
+\subsection{Discussion and Next Steps}
+\textbf{Summary.} Ridge models give reasonable results within a city, and their performance drops in every case when they are applied to the other city. This supports the second part of our hypothesis. The size of the drop depends largely on the acquisition date.
+
+\textbf{Limitations.} (i) Only two cities are studied. (ii) The data are still split randomly by cell; since neighboring cells may fall into the training and test sets, the within-city results may be somewhat optimistic. (iii) Only a linear model is used at this stage.
+
+\textbf{Next steps.} (i) A mean-temperature baseline and Random Forest will be added to test the first part of the hypothesis. (ii) A spatial block split will be used to measure how optimistic the within-city results are. (iii) Calibration with a small number of measurements from the target city will be tried to correct the scene-specific level shift. (iv) The effect of additional variables such as elevation will be examined.
+
+\bibliography{references}
+\bibliographystyle{icml2023}
+
+\end{document}

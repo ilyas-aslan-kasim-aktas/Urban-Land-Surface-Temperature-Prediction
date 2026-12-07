@@ -1,0 +1,18 @@
+\begin{table}[H]
+\caption{Main dataset: within-city vs.\ cross-city Ridge on the \emph{same} test cells, over 30 random grouped splits (mean $\pm$ std of RMSE, $^\circ$C). Gap = cross $-$ within, with the 2.5--97.5 percentile range over splits. $p$: one-sided paired Wilcoxon test on per-cell errors (seed 42).}
+\label{tab:main}
+\vskip 0.1in
+\begin{center}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Test & Within & Cross & Gap & Cross & Wilcoxon \\
+city & RMSE & RMSE & [2.5, 97.5\%] & worse & $p$ \\
+\midrule
+Ankara & 2.03 $\pm$ 0.10 & 2.53 $\pm$ 0.10 & +0.50 [0.37, 0.69] & 100\% & $<0.001$ \\
+Konya & 2.16 $\pm$ 0.12 & 2.48 $\pm$ 0.19 & +0.32 [0.08, 0.48] & 100\% & 0.20 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\vskip -0.1in
+\end{table}
