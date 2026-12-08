@@ -25,6 +25,10 @@
 
 % [accepted] -> author names are shown (non-anonymous version)
 \usepackage[accepted]{icml2023}
+% Replace the ICML 2023 proceedings/copyright notice with a course note
+\makeatletter
+\renewcommand{\ICML@appearing}{AID202 Course Project, Progress Report, Fall 2026.}
+\makeatother
 
 \usepackage{amsmath}
 \usepackage{amssymb}
@@ -75,7 +79,7 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-In this study, we examine how well machine learning models trained on Landsat~8-derived NDVI, NDBI and albedo in one city can predict land surface temperature (LST) in another, previously unseen city. Using two datasets for Ankara and Konya, we evaluate Ridge regression models in both directions and compare within-city and cross-city performance on the same test samples. On the main dataset, where the scenes of the two cities were acquired on the same days, the cross-city model performed worse in all 30 splits, and the RMSE increased by 0.32--0.50\,$^\circ$C on average. On the 2021 dataset, where the summer scenes were acquired on different days, this increase rises to about 0.9\,$^\circ$C, and most of the error comes from a constant, scene-specific shift. We also observe that the effect of urbanization on temperature is city-specific: the city is warmer than its rural surroundings in Konya but cooler in Ankara, and the models fail to capture this difference in Ankara. In the next stage, Random Forest, a mean-temperature baseline and a spatial block split will be added.
+In this study, we examine how well machine learning models trained on Landsat~8-derived NDVI, NDBI and albedo in one city can predict land surface temperature (LST) in another, previously unseen city. Using two datasets for Ankara and Konya, we evaluate Ridge regression models in both directions and compare within-city and cross-city performance on the same test samples. On the first dataset (Dataset~1), where the scenes of the two cities were acquired on the same days, the cross-city model performed worse in all 30 splits, and the RMSE increased by 0.32--0.50\,$^\circ$C on average. On the second dataset (Dataset~2), where the summer scenes were acquired on different days, this increase rises to about 0.9\,$^\circ$C, and most of the error comes from a constant, scene-specific shift. We also observe that the effect of urbanization on temperature is city-specific: the city is warmer than its rural surroundings in Konya but cooler in Ankara, and the models fail to capture this difference in Ankara. In the next stage, Random Forest, a mean-temperature baseline and a spatial block split will be added.
 \end{abstract}
 
 %=====================================================================
@@ -111,11 +115,11 @@ where $\mathbf{y}$ contains the LST values, $X$ is the feature matrix and $\alph
 
 \textbf{Two datasets.} We use two complementary datasets (details, scene dates and sample sizes are given in \cref{sec:experiments}):
 \begin{itemize}
-\item \emph{Main dataset (2024--2025):} For each city, a circular area around the city center was selected and divided into grid cells. For each cell, NDVI, NDBI, albedo and LST were computed as the mean of the pixels inside the cell. This dataset covers the whole region without an urban/rural distinction, and the scenes of the two cities were acquired on the same dates.
-\item \emph{Second dataset (2021):} This dataset consists of pixels taken from specific areas labelled as \emph{urban} and \emph{rural} in each city. There is one winter and one summer scene per city, and the summer scenes of the two cities were acquired on different dates. This dataset lets us test whether our findings also hold under a different sampling design and different acquisition dates.
+\item \emph{Dataset~1 (2024--2025):} For each city, a circular area around the city center was selected and divided into grid cells. For each cell, NDVI, NDBI, albedo and LST were computed as the mean of the pixels inside the cell. This dataset covers the whole region without an urban/rural distinction, and the scenes of the two cities were acquired on the same dates. We use it for the main cross-city experiment: since both cities were imaged on the same days, the comparison is not affected by different weather conditions, and averaging the pixels of a cell reduces noise.
+\item \emph{Dataset~2 (2021):} This dataset consists of pixels taken from specific areas labelled as \emph{urban} and \emph{rural} in each city. There is one winter and one summer scene per city, and the summer scenes of the two cities were acquired on different dates. We use it for three reasons that Dataset~1 cannot cover: (i) the urban/rural labels allow us to measure the effect of urbanization on temperature; (ii) since the summer scenes have different dates, we can see how the acquisition date affects cross-city transfer; (iii) with a different sampling design (single pixels instead of cell averages) and a winter scene, we can check whether our findings also hold outside Dataset~1.
 \end{itemize}
 
-\textbf{Inputs and preprocessing.} Albedo is not a direct satellite product; it is computed from the Landsat~8 surface reflectance bands during preprocessing. In the main dataset this was done during preprocessing in Google Earth Engine. Since the 2021 file does not contain albedo, we computed it from the same bands with the formula of \citet{liang2001narrowband}:
+\textbf{Inputs and preprocessing.} Albedo is not a direct satellite product; it is computed from the Landsat~8 surface reflectance bands during preprocessing. In Dataset~1 this was done during preprocessing in Google Earth Engine. Since the Dataset~2 file does not contain albedo, we computed it from the same bands with the formula of \citet{liang2001narrowband}:
 \begin{equation}
 \begin{split}
 \text{albedo} = {} & 0.356\,\rho_2 + 0.130\,\rho_4 + 0.373\,\rho_5 \\
@@ -124,11 +128,11 @@ where $\mathbf{y}$ contains the LST values, $X$ is the feature matrix and $\alph
 \end{equation}
 where $\rho_i$ is the surface reflectance of Landsat~8 OLI band $i$ (B2: blue, B4: red, B5: near infrared, B6 and B7: shortwave infrared). The 49 pixels with reflectance outside $[0, 1]$ were considered invalid and removed.
 
-The numerical features (NDVI, NDBI and albedo) are standardized to zero mean and unit variance. The standardization parameters are computed from the training data only; in cross-city testing, the parameters of the city the model was trained on are used. As a categorical feature, the acquisition date (main dataset) or the season (2021 dataset) is one-hot encoded. This feature allows the model to learn the temperature level caused by the overall weather conditions of that day. All steps are implemented in a single scikit-learn pipeline \citep{pedregosa2011sklearn}.
+The numerical features (NDVI, NDBI and albedo) are standardized to zero mean and unit variance. The standardization parameters are computed from the training data only; in cross-city testing, the parameters of the city the model was trained on are used. As a categorical feature, the acquisition date (Dataset~1) or the season (Dataset~2) is one-hot encoded. This feature allows the model to learn the temperature level caused by the overall weather conditions of that day. In Dataset~2 the season is used instead of the date because the summer scenes of the two cities have different dates: a date seen in one city never occurs in the other, so the date feature would be unknown in cross-city testing. All steps are implemented in a single scikit-learn pipeline \citep{pedregosa2011sklearn}.
 
-\textbf{Data splitting and hyperparameter selection.} The data are split \emph{by grid cell} into 60\% training, 20\% validation and 20\% test. All observations of the same cell from different dates always fall into the same set, so the model cannot ``memorize'' a test cell from another date. In the 2021 dataset, the pixel location (longitude, latitude) is used as the group instead of the grid cell. The value of $\alpha$ is selected from 50 logarithmically spaced values between $10^{-3}$ and $10^{4}$ as the one that minimizes the validation RMSE. With the selected $\alpha$, the final model is retrained on the training and validation data together; the test set is never used in this process.
+\textbf{Data splitting and hyperparameter selection.} The data are split \emph{by grid cell} into 60\% training, 20\% validation and 20\% test. All observations of the same cell from different dates always fall into the same set, so the model cannot ``memorize'' a test cell from another date. Dataset~2 has no grid cells, so the pixel location (longitude, latitude) is used as the group instead; in this way, the winter and summer observations of the same pixel always fall into the same set. The value of $\alpha$ is selected from 50 logarithmically spaced values between $10^{-3}$ and $10^{4}$ as the one that minimizes the validation RMSE. With the selected $\alpha$, the final model is retrained on the training and validation data together; the test set is never used in this process.
 
-\textbf{Separate models per season (2021 dataset).} In the 2021 dataset, summer and winter differ by about 30\,$^\circ$C, and the relationship between the surface features and LST changes with the season (e.g., the NDVI--LST correlation is about $-0.5$ in summer and about $-0.1$ in winter). Because a single model for both seasons gives almost uninformative winter predictions (winter $R^2 \approx 0$), a separate Ridge model is trained for each season.
+\textbf{Separate models per season (Dataset~2).} Dataset~1 contains only summer scenes, so one model per city is enough there. In Dataset~2, summer and winter differ by about 30\,$^\circ$C, and the relationship between the surface features and LST changes with the season (e.g., the NDVI--LST correlation is about $-0.5$ in summer and about $-0.1$ in winter). Because a single model for both seasons gives almost uninformative winter predictions (winter $R^2 \approx 0$), a separate Ridge model is trained for each season.
 
 \textbf{Models to be added in the next stage.} (i) A \emph{mean-temperature baseline}, which predicts the mean LST of the training data, will show whether the other models actually learn something. (ii) \emph{Random Forest}, which can capture nonlinear relationships, will be used to test our hypothesis that it outperforms Ridge. Both will use the same features, the same splits and the same test samples.
 
@@ -139,9 +143,9 @@ The numerical features (NDVI, NDBI and albedo) are standardized to zero mean and
 \subsection{Datasets}
 All data were prepared from Landsat~8 Collection~2 Level-2 products with Google Earth Engine \citep{gorelick2017gee}. A summary of the two datasets is given in \cref{tab:data}.
 
-\emph{Main dataset:} six scenes from the summers of 2024 and 2025 (21 June, 31 July and 16 August 2024; 24 June, 10 July and 11 August 2025). Because the two cities lie on the same Landsat path, their scenes were acquired on the same days. Cell--date records with less than 95\% valid pixels were removed. After filtering, 496 cells (2,953 records) remain for Ankara and 499 cells (2,961 records) for Konya.
+\emph{Dataset~1:} six scenes from the summers of 2024 and 2025 (21 June, 31 July and 16 August 2024; 24 June, 10 July and 11 August 2025). Because the two cities lie on the same Landsat path, their scenes were acquired on the same days. Cell--date records with less than 95\% valid pixels were removed. After filtering, 496 cells (2,953 records) remain for Ankara and 499 cells (2,961 records) for Konya.
 
-\emph{2021 dataset:} one winter scene (5 February 2021, the same day for both cities) and one summer scene (31 July for Ankara and 29 June 2021 for Konya, i.e.\ different days) per city, with 11,765 pixels for Ankara and 17,063 for Konya.
+\emph{Dataset~2:} one winter scene (5 February 2021, the same day for both cities) and one summer scene (31 July for Ankara and 29 June 2021 for Konya, i.e.\ different days) per city, with 11,765 pixels for Ankara and 17,063 for Konya.
 
 \input{tables/tab_data}
 
@@ -150,11 +154,11 @@ All data were prepared from Landsat~8 Collection~2 Level-2 products with Google 
 
 \textbf{Within-city vs.\ cross-city comparison.} Both cities are split with the same random seed and one model is trained per city. Then, on each city's test set, both that city's own model (within-city) and the other city's model (cross-city) are evaluated. The two models are therefore compared on \emph{the same test samples}, and the difference between them comes only from the city the model was trained on. The experiment is run in both directions.
 
-\textbf{Repeated splits.} To show that the results do not depend on a single random split, the experiment is repeated with 30 different seeds on the main dataset and 10 on the 2021 dataset.
+\textbf{Repeated splits.} To show that the results do not depend on a single random split, the experiment is repeated with 30 different seeds on Dataset~1 and 10 on Dataset~2.
 
 \textbf{Statistical test.} For each grid cell in the test set, the mean squared error of both models is computed, and whether the cross-city model is worse is tested with a one-sided paired Wilcoxon signed-rank test \citep{wilcoxon1945}. Since different dates of the same cell are not independent, the test is performed at the cell level.
 
-\textbf{Additional analyses on the 2021 dataset.} Results are reported per season and separately for urban and rural pixels. We also examine how accurately the models predict the urban $-$ rural mean temperature difference in the test city.
+\textbf{Additional analyses on Dataset~2.} Results are reported per season and separately for urban and rural pixels. We also examine how accurately the models predict the urban $-$ rural mean temperature difference in the test city.
 
 \subsection{Preliminary Results}
 \textbf{Model selection and single-split results.} \cref{fig:alpha} shows the training and validation RMSE of the Ankara model as a function of $\alpha$. Both curves are almost flat up to $\alpha \approx 10$ and rise quickly above $\alpha \approx 100$, where the penalty becomes too strong and the model underfits. The training and validation curves stay very close over the whole range, so the model does not overfit; with only three numerical features and a few thousand samples, regularization has little effect. The selected value is $\alpha = 7.20$ for Ankara and $\alpha = 0.001$ for Konya, the lower end of the search range.
@@ -162,7 +166,7 @@ All data were prepared from Landsat~8 Collection~2 Level-2 products with Google 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=0.85\columnwidth]{figures/alpha_curve_ankara.pdf}
-\caption{Training and validation RMSE of Ridge on Ankara (main dataset) as a function of $\alpha$.}
+\caption{Training and validation RMSE of Ridge on Ankara (Dataset~1) as a function of $\alpha$.}
 \label{fig:alpha}
 \end{figure}
 
@@ -170,26 +174,26 @@ All data were prepared from Landsat~8 Collection~2 Level-2 products with Google 
 
 \input{tables/tab_main_single}
 
-\textbf{Main dataset: within-city vs.\ cross-city.} \cref{tab:main} and \cref{fig:box} show the results over 30 different splits. The within-city RMSE is $2.03 \pm 0.10$\,$^\circ$C for Ankara and $2.16 \pm 0.12$\,$^\circ$C for Konya. When the model is applied to the other city, the RMSE rises to 2.53\,$^\circ$C on the Ankara test set and to 2.48\,$^\circ$C on the Konya test set. The mean increase is $+0.50$\,$^\circ$C for Ankara and $+0.32$\,$^\circ$C for Konya, and the cross-city model performed worse in \emph{all 30 splits}. The effect is asymmetric: the model trained in Konya transfers less well to Ankara. The cell-level Wilcoxon test is significant on the Ankara test set ($p < 0.001$) but not on the Konya test set ($p = 0.20$); that is, the drop of the Ankara model in Konya is smaller and less consistent across cells. The single split of \cref{tab:single} (seed 42) gives a within-city test RMSE of 2.25\,$^\circ$C for Ankara, above the 30-split mean of 2.03\,$^\circ$C, which shows why results over many splits are more reliable than a single split.
+\textbf{Dataset~1: within-city vs.\ cross-city.} \cref{tab:main} and \cref{fig:box} show the results over 30 different splits. The within-city RMSE is $2.03 \pm 0.10$\,$^\circ$C for Ankara and $2.16 \pm 0.12$\,$^\circ$C for Konya. When the model is applied to the other city, the RMSE rises to 2.53\,$^\circ$C on the Ankara test set and to 2.48\,$^\circ$C on the Konya test set. The mean increase is $+0.50$\,$^\circ$C for Ankara and $+0.32$\,$^\circ$C for Konya, and the cross-city model performed worse in \emph{all 30 splits}. The effect is asymmetric: the model trained in Konya transfers less well to Ankara. The cell-level Wilcoxon test is significant on the Ankara test set ($p < 0.001$) but not on the Konya test set ($p = 0.20$); that is, the drop of the Ankara model in Konya is smaller and less consistent across cells. The single split of \cref{tab:single} (seed 42) gives a within-city test RMSE of 2.25\,$^\circ$C for Ankara, above the 30-split mean of 2.03\,$^\circ$C, which shows why results over many splits are more reliable than a single split.
 
 \input{tables/tab_main_cross}
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=\columnwidth]{figures/seed_boxplot_main.pdf}
-\caption{Main dataset: test RMSE of within-city and cross-city Ridge models over 30 random grouped splits.}
+\caption{Dataset~1: test RMSE of within-city and cross-city Ridge models over 30 random grouped splits.}
 \label{fig:box}
 \end{figure}
 
-\textbf{2021 dataset: pooled vs.\ seasonal models.} When both seasons of the 2021 data are evaluated together, $R^2$ is about 0.96, but this value comes almost entirely from the summer--winter difference; we therefore report within-season metrics. \cref{tab:seasonal} compares a single pooled model with separate seasonal models on the same test pixels. In summer the two are almost identical, but in winter the pooled model has $R^2 \approx 0$ (0.02 for Ankara, $-0.01$ for Konya), while the seasonal models reach about 0.13 and 0.12. The pooled model learns its coefficients mainly from the summer data, where the surface features are more strongly related to LST. Even with seasonal models, the within-season $R^2$ stays low (0.20--0.42 in summer, 0.12--0.13 in winter); the pixel-level data are noisier than the grid-cell averages of the main dataset. We use the seasonal models in all further 2021 experiments.
+\textbf{Dataset~2: pooled vs.\ seasonal models.} When both seasons of Dataset~2 are evaluated together, $R^2$ is about 0.96, but this value comes almost entirely from the summer--winter difference; we therefore report within-season metrics. \cref{tab:seasonal} compares a single pooled model with separate seasonal models on the same test pixels. In summer the two are almost identical, but in winter the pooled model has $R^2 \approx 0$ (0.02 for Ankara, $-0.01$ for Konya), while the seasonal models reach about 0.13 and 0.12. The pooled model learns its coefficients mainly from the summer data, where the surface features are more strongly related to LST. Even with seasonal models, the within-season $R^2$ stays low (0.20--0.42 in summer, 0.12--0.13 in winter); the pixel-level data are noisier than the grid-cell averages of Dataset~1. We use the seasonal models in all further Dataset~2 experiments.
 
 \input{tables/tab_2021_seasonal}
 
-\textbf{2021 dataset: effect of the acquisition date.} \cref{tab:2021} shows the cross-city results per season. In \emph{winter}, when both cities were imaged on the same day, the cross-city drop is very small, about $+0.05$\,$^\circ$C. In \emph{summer}, when the scenes were acquired on different days, the drop is about $+0.9$\,$^\circ$C, and for Ankara the cross-city $R^2$ falls below zero ($-0.30$), meaning the model performs worse than simply predicting the mean. Most of the summer error comes from a constant shift (bias): the Konya model predicts Ankara on average 2.6\,$^\circ$C too cool, and the Ankara model predicts Konya 2.6\,$^\circ$C too warm. When this shift is removed, the cross-city RMSE drops to the within-city level (Ankara: $4.13 \rightarrow \approx 3.25$, within-city 3.24; Konya: $4.49 \rightarrow \approx 3.66$, within-city 3.66). This shows that the spatial pattern (which areas are warmer) transfers well between cities, but the scene-specific temperature level does not. It also explains why the drop looks small in the main dataset: the scenes of the two cities were acquired on the same days.
+\textbf{Dataset~2: effect of the acquisition date.} \cref{tab:2021} shows the cross-city results per season. In \emph{winter}, when both cities were imaged on the same day, the cross-city drop is very small, about $+0.05$\,$^\circ$C. In \emph{summer}, when the scenes were acquired on different days, the drop is about $+0.9$\,$^\circ$C, and for Ankara the cross-city $R^2$ falls below zero ($-0.30$), meaning the model performs worse than simply predicting the mean. Most of the summer error comes from a constant shift (bias): the Konya model predicts Ankara on average 2.6\,$^\circ$C too cool, and the Ankara model predicts Konya 2.6\,$^\circ$C too warm. When this shift is removed, the cross-city RMSE drops to the within-city level (Ankara: $4.13 \rightarrow \approx 3.25$, within-city 3.24; Konya: $4.49 \rightarrow \approx 3.66$, within-city 3.66). This shows that the spatial pattern (which areas are warmer) transfers well between cities, but the scene-specific temperature level does not. It also explains why the drop looks small in Dataset~1: the scenes of the two cities were acquired on the same days.
 
 \input{tables/tab_2021_cross}
 
-\textbf{Urban and rural pixels.} \cref{tab:landuse} splits the 2021 results into urban and rural test pixels. In Konya, the cross-city bias in summer is almost the same for urban and rural pixels ($-2.61$ and $-2.59$\,$^\circ$C), i.e.\ a uniform level shift. In Ankara, it is not: in summer the cross-city bias is $+0.12$\,$^\circ$C for urban but $+3.46$\,$^\circ$C for rural pixels, and even the within-city model is biased in opposite directions for the two land-use classes ($-2.46$\,$^\circ$C urban, $+0.83$\,$^\circ$C rural). In other words, Ankara's own model overestimates the temperature of urban pixels and underestimates that of rural pixels.
+\textbf{Urban and rural pixels.} \cref{tab:landuse} splits the Dataset~2 results into urban and rural test pixels. In Konya, the cross-city bias in summer is almost the same for urban and rural pixels ($-2.61$ and $-2.59$\,$^\circ$C), i.e.\ a uniform level shift. In Ankara, it is not: in summer the cross-city bias is $+0.12$\,$^\circ$C for urban but $+3.46$\,$^\circ$C for rural pixels, and even the within-city model is biased in opposite directions for the two land-use classes ($-2.46$\,$^\circ$C urban, $+0.83$\,$^\circ$C rural). In other words, Ankara's own model overestimates the temperature of urban pixels and underestimates that of rural pixels.
 
 \input{tables/tab_2021_landuse}
 

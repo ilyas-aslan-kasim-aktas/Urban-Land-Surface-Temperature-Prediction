@@ -28,10 +28,10 @@ def write(name, s):
 A, K, d2 = g["ankara"], g["konya"], g["dataset2"]
 rows = []
 for city, df in [("Ankara", A), ("Konya", K)]:
-    rows.append(f"Main & {city} & 6 (summer) & {df['grid_id'].nunique()} cells & {len(df):,} \\\\")
+    rows.append(f"1 (2024--25) & {city} & 6 (summer) & {df['grid_id'].nunique()} cells & {len(df):,} \\\\")
 for city in ["Ankara", "Konya"]:
     df = d2[d2["city"] == city]
-    rows.append(f"2021 & {city} & 2 (win., sum.) & {df['grid_id'].nunique():,} pixels & {len(df):,} \\\\")
+    rows.append(f"2 (2021) & {city} & 2 (win., sum.) & {df['grid_id'].nunique():,} pixels & {len(df):,} \\\\")
 write("tab_data", r"""\begin{table}[!htb]
 \caption{Datasets used in this study (after filtering). Scene dates are given in the text.}
 \label{tab:data}
@@ -60,7 +60,7 @@ for city, within, cross, gap in [("Ankara", "Ankara_within", "Konya->Ankara", "g
     lines.append(f"{city} & {ms(within)} & {ms(cross)} & +{sr[gap].mean():.2f} [{lo:.2f}, {hi:.2f}] & {(sr[gap]>0).mean()*100:.0f}\\% & {ptxt} \\\\")
 n_seeds = len(sr)
 write("tab_main_cross", r"""\begin{table}[!htb]
-\caption{Main dataset: within-city vs.\ cross-city Ridge on the \emph{same} test cells, over """ + str(n_seeds) + r""" random grouped splits (mean $\pm$ std of RMSE, $^\circ$C). Gap = cross $-$ within, with the 2.5--97.5 percentile range over splits. $p$: one-sided paired Wilcoxon test on per-cell errors (seed 42).}
+\caption{Dataset~1: within-city vs.\ cross-city Ridge on the \emph{same} test cells, over """ + str(n_seeds) + r""" random grouped splits (mean $\pm$ std of RMSE, $^\circ$C). Gap = cross $-$ within, with the 2.5--97.5 percentile range over splits. $p$: one-sided paired Wilcoxon test on per-cell errors (seed 42).}
 \label{tab:main}
 \vskip 0.05in
 \centering
@@ -85,7 +85,7 @@ for (city, season), r in ss.iterrows():
     lines.append(f"{label} & {r['within_RMSE']:.2f} & {r['cross_RMSE']:.2f} & +{r['mean_gap']:.2f} & {row42['Within R²']:.2f} / {row42['Cross R²']:.2f} & {row42['Cross bias']:+.2f} \\\\")
 n2 = len(g["seed_table_2021"]["seed"].unique())
 write("tab_2021_cross", r"""\begin{table}[!htb]
-\caption{2021 dataset: within-city vs.\ cross-city seasonal Ridge models on the same test pixels. RMSE and gap are means over """ + str(n2) + r""" splits; R$^2$ (within / cross) and cross-city bias (observed $-$ predicted, $^\circ$C) are for seed 42. $^\dagger$Both cities imaged on the same day (winter); summer scenes were acquired on different days.}
+\caption{Dataset~2: within-city vs.\ cross-city seasonal Ridge models on the same test pixels. RMSE and gap are means over """ + str(n2) + r""" splits; R$^2$ (within / cross) and cross-city bias (observed $-$ predicted, $^\circ$C) are for seed 42. $^\dagger$Both cities imaged on the same day (winter); summer scenes were acquired on different days.}
 \label{tab:2021}
 \vskip 0.05in
 \centering
@@ -105,7 +105,7 @@ season & RMSE & RMSE & & (w / c) & bias \\
 ut = g["uhi_table_2021"]
 lines = [f"{r['Test city']} & {r['Season']} & {r['Observed urban − rural (°C)']:+.2f} & {r['Within-city model (°C)']:+.2f} & {r['Cross-city model (°C)']:+.2f} \\\\" for _, r in ut.iterrows()]
 write("tab_2021_uhi", r"""\begin{table}[!htb]
-\caption{Urban $-$ rural mean LST difference ($^\circ$C) on the 2021 test pixels: observed vs.\ predicted by the within-city and cross-city models (seed 42).}
+\caption{Urban $-$ rural mean LST difference ($^\circ$C) on the Dataset~2 test pixels: observed vs.\ predicted by the within-city and cross-city models (seed 42).}
 \label{tab:uhi}
 \vskip 0.05in
 \centering\small
@@ -150,7 +150,7 @@ lines.append(r"\multicolumn{4}{l}{\emph{Trained on Konya}} \\")
 for name, r in zip(["Train", "Validation", "Test", "Ankara (all data)"], rk.to_dict("records")):
     lines.append(row(name, r))
 write("tab_main_single", r"""\begin{table}[!htb]
-\caption{Main dataset, single split (seed 42): Ridge trained on one city and evaluated on its own train / validation / test sets and on all data of the other city. Best $\alpha$: """ + f"{g['best_alpha']:.2f}" + r""" (Ankara), """ + f"{g['best_alpha_konya']:.3f}" + r""" (Konya).}
+\caption{Dataset~1, single split (seed 42): Ridge trained on one city and evaluated on its own train / validation / test sets and on all data of the other city. Best $\alpha$: """ + f"{g['best_alpha']:.2f}" + r""" (Ankara), """ + f"{g['best_alpha_konya']:.3f}" + r""" (Konya).}
 \label{tab:single}
 \vskip 0.05in
 \centering\small
@@ -174,7 +174,7 @@ for city in ["Ankara", "Konya"]:
         sep = st[st["Name"] == f"{city} | {season} | seasonal model"].iloc[0]
         lines.append(f"{city}, {season} & {pooled['RMSE']:.2f} & {sep['RMSE']:.2f} & {pooled['R²']:.2f} & {sep['R²']:.2f} \\\\")
 write("tab_2021_seasonal", r"""\begin{table}[!htb]
-\caption{2021 dataset, within-city test results (seed 42): one pooled model for both seasons vs.\ a separate model per season, evaluated on the same test pixels of each season.}
+\caption{Dataset~2, within-city test results (seed 42): one pooled model for both seasons vs.\ a separate model per season, evaluated on the same test pixels of each season.}
 \label{tab:seasonal}
 \vskip 0.05in
 \centering\small
@@ -196,7 +196,7 @@ lines = []
 for _, r in lu.iterrows():
     lines.append(f"{r['Test city']}, {r['Season']}, {r['Land use']} & {int(r['n'])} & {r['Within RMSE']:.2f} & {r['Cross RMSE']:.2f} & {r['Within bias']:+.2f} & {r['Cross bias']:+.2f} \\\\")
 write("tab_2021_landuse", r"""\begin{table}[!htb]
-\caption{2021 dataset: within-city vs.\ cross-city results separately for urban and rural test pixels (seed 42). Bias = observed $-$ predicted ($^\circ$C).}
+\caption{Dataset~2: within-city vs.\ cross-city results separately for urban and rural test pixels (seed 42). Bias = observed $-$ predicted ($^\circ$C).}
 \label{tab:landuse}
 \vskip 0.05in
 \centering
