@@ -1,0 +1,18 @@
+\begin{table}[!htb]
+\caption{2021 dataset, within-city test results (seed 42): one pooled model for both seasons vs.\ a separate model per season, evaluated on the same test pixels of each season.}
+\label{tab:seasonal}
+\vskip 0.05in
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{RMSE ($^\circ$C)} & \multicolumn{2}{c}{R$^2$} \\
+City, season & Pooled & Seasonal & Pooled & Seasonal \\
+\midrule
+Ankara, summer & 3.24 & 3.24 & 0.20 & 0.20 \\
+Ankara, winter & 2.32 & 2.19 & 0.02 & 0.13 \\
+Konya, summer & 3.71 & 3.65 & 0.40 & 0.42 \\
+Konya, winter & 2.45 & 2.28 & -0.01 & 0.12 \\
+\bottomrule
+\end{tabular}
+\end{table}

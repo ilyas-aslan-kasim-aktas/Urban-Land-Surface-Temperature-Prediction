@@ -1,0 +1,23 @@
+\begin{table}[!htb]
+\caption{Main dataset, single split (seed 42): Ridge trained on one city and evaluated on its own train / validation / test sets and on all data of the other city. Best $\alpha$: 7.20 (Ankara), 0.001 (Konya).}
+\label{tab:single}
+\vskip 0.05in
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Evaluated on & RMSE & MAE & R$^2$ \\
+\midrule
+\multicolumn{4}{l}{\emph{Trained on Ankara}} \\
+Train & 1.97 & 1.58 & 0.76 \\
+Validation & 1.94 & 1.56 & 0.77 \\
+Test & 2.25 & 1.83 & 0.71 \\
+Konya (all data) & 2.49 & 1.86 & 0.64 \\
+\midrule
+\multicolumn{4}{l}{\emph{Trained on Konya}} \\
+Train & 2.05 & 1.59 & 0.75 \\
+Validation & 2.25 & 1.75 & 0.75 \\
+Test & 2.31 & 1.88 & 0.67 \\
+Ankara (all data) & 2.57 & 2.10 & 0.60 \\
+\bottomrule
+\end{tabular}
+\end{table}

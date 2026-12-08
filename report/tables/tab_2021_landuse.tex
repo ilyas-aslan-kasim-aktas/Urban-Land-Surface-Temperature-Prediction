@@ -1,0 +1,22 @@
+\begin{table}[!htb]
+\caption{2021 dataset: within-city vs.\ cross-city results separately for urban and rural test pixels (seed 42). Bias = observed $-$ predicted ($^\circ$C).}
+\label{tab:landuse}
+\vskip 0.05in
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Test city, season, & $n$ & Within & Cross & Within & Cross \\
+land use & & RMSE & RMSE & bias & bias \\
+\midrule
+Ankara, summer, urban & 374 & 3.33 & 2.32 & -2.46 & +0.12 \\
+Ankara, summer, rural & 1006 & 3.20 & 4.63 & +0.83 & +3.46 \\
+Ankara, winter, urban & 291 & 2.02 & 2.19 & -1.32 & -1.51 \\
+Ankara, winter, rural & 672 & 2.26 & 2.24 & +0.57 & +0.29 \\
+Konya, summer, urban & 364 & 2.36 & 3.56 & +0.11 & -2.61 \\
+Konya, summer, rural & 1436 & 3.92 & 4.69 & +0.20 & -2.59 \\
+Konya, winter, urban & 354 & 1.45 & 1.52 & -0.36 & -0.37 \\
+Konya, winter, rural & 1235 & 2.46 & 2.53 & +0.19 & +0.21 \\
+\bottomrule
+\end{tabular}}
+\end{table}
