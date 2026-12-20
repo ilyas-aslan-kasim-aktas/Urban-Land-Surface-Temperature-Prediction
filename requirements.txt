@@ -1,0 +1,17 @@
+# Python packages used by example.ipynb and ksm_landsat_preprocessing.ipynb.
+# Lower bounds are the versions the notebooks were run with (Python 3.14).
+# Install with:  pip install -r requirements.txt
+numpy>=2.3
+pandas>=3.0
+scikit-learn>=1.9
+scipy>=1.18
+matplotlib>=3.11
+joblib>=1.5
+rasterio>=1.5
+pyproj>=3.8
+shapely>=2.2
+ipykernel>=7.4
+
+# CNN section of example.ipynb (CPU is enough). For a smaller CPU-only build use instead:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch>=2.16
