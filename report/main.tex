@@ -1,0 +1,282 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{iclr2027_conference,times}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+\setlength{\tabcolsep}{4pt}
+\setlength{\belowcaptionskip}{3pt}
+\newcommand{\degC}{\,$^\circ$C}
+
+\title{Cross-City Generalization of \\ Machine Learning Models for Urban \\ Land Surface Temperature Prediction}
+
+\author{Kas{\i}m Akta\c{s} \& \.{I}lyas Aslan \\
+Department of Artificial Intelligence Engineering, Hacettepe University \\
+Ankara, Türkiye \\
+\texttt{\{b2230765031,b2230765041\}@cs.hacettepe.edu.tr}
+}
+
+\iclrfinalcopy % shows the author names
+\begin{document}
+\maketitle
+\lhead{AID202 Course Project, Final Report, Fall 2026} % replaces the conference notice of the style file
+
+\begin{abstract}
+Land surface temperature (LST) can be predicted from satellite indices with machine learning, but models are usually trained and tested in the same city. We ask how well a model trained in one city predicts LST in another city that it has never seen. We use Landsat~8/9 data of Ankara and Konya and compare two baselines, Ridge regression, Random Forest and a small convolutional neural network (CNN), always scoring the model of the city itself and the model of the other city on the same test cells. Every model is worse in the other city. Ridge loses 0.36--0.58\degC{} and Random Forest 0.88--0.96\degC{}, although Random Forest is the better of the two at home. The CNN is the best model within a city, but its transfer depends on the direction. Part of the loss is a shift of the temperature level, which 10--20 labelled pixels of the target city can largely correct when the scenes are from different days; the rest is a different relationship between the indices and LST. In Samsun, a city with a humid climate, the loss grows to 2.0--3.1\degC{}, and most of it comes from the temperature level of each date.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+Land surface temperature (LST) is the temperature of the Earth's surface as measured by satellites. In cities, LST rises as vegetation decreases and built-up areas expand, which makes it important for studying urban heat islands, health risks and energy consumption \citep{voogt2003thermal}. LST is related to vegetation (NDVI), built-up density (NDBI) and surface reflectivity (albedo). These three indices can be computed from the optical bands of Landsat, so LST can be predicted from them with machine learning.
+
+Most studies train a model in one city and test it in the same city \citep{ismaila2023spatial, hoang2025data}. However, cities differ in urban structure, climate and satellite acquisition dates, so there is no guarantee that a model that works well in one city also works in another. If models could be moved to a new city without retraining, LST could be estimated where few temperature data are available. If they cannot, a high accuracy within one city says little about their use elsewhere.
+
+Our research question is: \emph{how well can a model trained on Landsat features in one city predict LST in another, previously unseen city?} We had two hypotheses. \textbf{H1:} Random Forest is better than Ridge regression, because the relationships are nonlinear. \textbf{H2:} every model loses accuracy when it is applied to the other city.
+
+We do not propose a new learning method. This is an evaluation study with existing methods, and our work is in the design of the evaluation. We train in Ankara and test in Konya, and the other way round. The model of the city itself and the model of the other city are compared on the same test cells, over many random splits and also with spatial blocks. We then study why the models lose accuracy. For this we separate a shift of the temperature level from a wrong pattern, test how far a few labelled cells of the target city help, and add a third city, Samsun, from another climate. Our main findings are:
+\begin{itemize}
+\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item H2 holds: with random splits, every model is worse in the other city in all 30 splits.
+\item H1 holds only within a city. Random Forest beats Ridge at home, but between Ankara and Konya it loses about twice as much and becomes the worse model.
+\item A CNN that sees the pixels of a cell is clearly the best model at home, but it does not solve the transfer problem.
+\item The acquisition date and the climate of the target city matter as much as the choice of the model.
+\end{itemize}
+
+\section{Related Work}
+\label{sec:related}
+\textbf{Modelling LST from surface features.} The link between LST and vegetation has been used in urban heat studies for a long time \citep{weng2004estimation}, and NDBI was introduced to map built-up areas from satellite images \citep{zha2003ndbi}. \citet{ismaila2023spatial} modelled LST in Yola, Nigeria, from NDBI, NDVI, a water index, albedo and elevation. They used spatial lag and spatial error models, because nearby pixels are similar to each other. \citet{hoang2025data} compared LightGBM, Random Forest, a support vector machine and a deep neural network in Da Nang, Vietnam. LightGBM was the best, with $R^2$ between 0.85 and 0.92, and built-up and green space density had the strongest influence. For Turkish cities, \citet{akdeniz2023konya} studied urban growth and the heat island in Konya, and \citet{cetin2024kayseri} found that the heat island in Kayseri is negatively related to NDVI and positively related to NDBI. All of these studies stay within one city.
+
+\textbf{Transfer to other places.} Two recent studies examine transfer for LST \emph{downscaling}, where a coarse LST image is already available as an input. \citet{zaki2026transferability} assess the transferability of downscaling from 30\,m to 10\,m in 16 cities across climate zones. \citet{das2025downscaling} train a Random Forest in one region and apply it to a second one, where it generalizes better than two boosting methods. Our task is different: our models get no temperature input, only surface indices and the date. More generally, a model trained in one domain can fail in another when the distributions differ \citep{pan2010survey}. In remote sensing such shifts come from acquisition and atmospheric conditions or from changes in the observed objects \citep{tuia2016domain}. \citet{meyer2021applicability} show that flexible models should only be applied to data that are similar to their training data.
+
+\textbf{Evaluation with spatial data.} Random splits of spatial data can give results that are too optimistic, because test samples lie next to training samples. \citet{ploton2020spatial} show this for a Random Forest biomass map whose apparent accuracy almost disappears under spatial validation. \citet{roberts2017cross} recommend splitting the data by blocks, and \citet{schratz2019hyperparameter} study the effect of spatial validation on hyperparameter tuning. We follow this advice and report results for random and for block splits.
+
+\section{The Approach}
+\label{sec:approach}
+
+\subsection{Problem and Features}
+Each sample is a grid cell (or a pixel) $i$ on a date $d$. A model $f$ predicts its LST $y_{i,d}$ in \degC{} from NDVI, NDBI, albedo and the date. The indices are
+\begin{equation}
+\text{NDVI} = \frac{\rho_5-\rho_4}{\rho_5+\rho_4}, \qquad \text{NDBI} = \frac{\rho_6-\rho_5}{\rho_6+\rho_5},
+\end{equation}
+where $\rho_b$ is the surface reflectance of Landsat~8/9 band $b$ (2: blue, 4: red, 5: near infrared, 6 and 7: shortwave infrared) \citep{tucker1979red, zha2003ndbi}. Albedo is not a direct satellite product. We compute it with the formula of \citet{liang2001narrowband}:
+\begin{equation}
+\text{albedo} = 0.356\,\rho_2 + 0.130\,\rho_4 + 0.373\,\rho_5 + 0.085\,\rho_6 + 0.072\,\rho_7 - 0.0018 .
+\end{equation}
+The date is one-hot encoded, so a model can learn the general temperature level of each day. The thermal band is the source of the target and is never used as an input.
+
+\subsection{Models}
+\textbf{Baselines.} \emph{Mean} predicts the mean LST of the training data everywhere. \emph{Date mean} predicts the training mean of each date. It shows how much can be explained without looking at the surface at all.
+
+\textbf{Ridge regression} \citep{hoerl1970ridge} is a linear model with an L2 penalty on the coefficients,
+\begin{equation}
+\hat{\mathbf{w}} = \arg\min_{\mathbf{w}} \; \lVert \mathbf{y} - X\mathbf{w} \rVert_2^2 + \alpha \lVert \mathbf{w} \rVert_2^2 ,
+\end{equation}
+where $\alpha$ is chosen from 50 values between $10^{-3}$ and $10^{4}$. The three indices are standardized with the statistics of the training city, also when the model is applied to another city.
+
+\textbf{Random Forest} \citep{breiman2001random} averages 300 regression trees and can learn nonlinear relationships. We tune the maximum depth (10, 20, unlimited), the minimum leaf size (1, 5, 20) and the number of features per split (square root or all). Both models are implemented in scikit-learn \citep{pedregosa2011sklearn}.
+
+\textbf{CNN.} The models above only see the mean of each index over a cell. The CNN sees the pixels. Its input is a window of $30\times30$ pixels (900\,m), which is the cell plus a margin of 300\,m, with four channels: NDVI, NDBI, albedo and a mask of the valid pixels (\cref{fig:cnn}). Three small convolution layers are followed by average pooling to $3\times3$ regions. The one-hot date is added before the dense layer. The network has 23,953 parameters. It is trained in PyTorch \citep{paszke2019pytorch} with Adam \citep{kingma2015adam}, a learning rate of $10^{-3}$, a weight decay of $10^{-4}$, a batch size of 64 and random flips and rotations. We stop early on the validation cells and then retrain on the training and validation cells for the best number of epochs. A second version, \emph{CNN-cell}, sees only the $10\times10$ pixels of the cell itself. The difference between the two shows the value of the neighbourhood.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/cnn.pdf}
+\caption{Input and architecture of the CNN. The orange square is the 300\,m grid cell whose mean LST is predicted; CNN-cell sees only this square.}
+\label{fig:cnn}
+\end{figure}
+
+\subsection{Evaluation Protocol}
+\label{sec:protocol}
+\textbf{Same test cells.} Both cities are split with the same seed into 60\% training, 20\% validation and 20\% test. All dates of a cell stay in the same part, so a model cannot memorize a test cell from another date. One model is tuned and trained per city. On the test cells of each city we then score the city's own model (\emph{own}) and the model of the other city (\emph{other}). The \emph{gap} is the RMSE of the other city's model minus the RMSE of the own model. Both use the same samples, so the gap comes only from the city the model was trained in. Hyperparameters are chosen on the validation cells of the training city; the target city is never used for tuning.
+
+\textbf{Two kinds of splits.} We repeat the random split by cell with 30 seeds. We also divide each city into 4\,km blocks and assign whole blocks to the three parts (10 seeds), so that test cells are not surrounded by training cells.
+
+\textbf{Metrics.} We report RMSE, MAE and $R^2$. We also use the decomposition $\text{RMSE}^2 = \text{bias}^2 + \text{spread}^2$, where the bias is the mean of observed minus predicted LST. If the bias explains the gap, the model has the right pattern at a wrong temperature level. If not, the pattern itself is wrong. To test whether the other city's model is worse on individual cells, we use a one-sided paired Wilcoxon test \citep{wilcoxon1945} on the mean squared error per cell.
+
+\textbf{Recalibration.} Finally, we assume that $k$ cells of the target city have a known LST. They are drawn from its training and validation part, never from the test cells. We correct the other city's model by adding its mean error on these $k$ cells (\emph{shift}), or its mean error on each date (\emph{date shift}). We compare this with a \emph{local} Ridge model that is trained on the $k$ cells only.
+
+\section{Experimental Results}
+\label{sec:results}
+
+\subsection{Datasets}
+All data come from Landsat~8/9 Collection~2 Level-2 products and were exported with Google Earth Engine \citep{gorelick2017gee}. \cref{tab:data} gives a summary.
+
+\begin{table}[t]
+\caption{Datasets after quality filtering. Index and LST values are means over all rows.}
+\label{tab:data}
+\centering\small
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}lllrrcccc@{}}
+\toprule
+Dataset & City & Scenes & Rows & Locations & NDVI & NDBI & Albedo & LST ($^\circ$C) \\
+\midrule
+Dataset~1 & Ankara & 6 summer, 2024--25 & 5,912 & 989 & 0.27 & 0.00 & 0.19 & 42.3 \\
+(300\,m cells) & Konya & same 6 days & 5,901 & 992 & 0.23 & 0.01 & 0.24 & 43.4 \\
+ & Samsun & 6 summer, 2--10 days away & 5,320 & 1,000 & 0.50 & $-$0.10 & 0.17 & 39.0 \\
+\midrule
+Dataset~2 & Ankara & 31 July 2021 & 6,902 & 6,893 & 0.23 & 0.04 & 0.21 & 45.3 \\
+(30\,m pixels) & Konya & 29 June 2021 & 9,018 & 8,994 & 0.27 & 0.01 & 0.23 & 42.3 \\
+ & Ankara & 5 February 2021 & 4,863 & 4,859 & 0.20 & 0.07 & 0.15 & 14.7 \\
+ & Konya & 5 February 2021 & 8,045 & 8,022 & 0.21 & 0.07 & 0.18 & 15.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Dataset~1} is our main dataset. It covers a circle with a radius of 12\,km around each city centre (\cref{fig:areas}) on six summer days: 21~June, 31~July and 16~August 2024, and 24~June, 10~July and 11~August 2025. Ankara and Konya were imaged on the same days. Pixels flagged as cloud, cloud shadow, snow, water or saturated are removed. The remaining pixels are averaged in 300\,m grid cells, and we sample 1,000 cells per city, 250 from each quadrant. We keep a cell on a date only if at least 95\% of its pixels are valid.
+
+\textbf{Dataset~2} consists of single pixels from areas labelled as urban or rural in 2021. The winter scenes of both cities are from the same day, but the summer scenes are 32 days apart. We use it to see how the acquisition date affects the transfer. Summer and winter differ by about 30\degC{}, so we train one model per season.
+
+\textbf{Samsun} lies on the humid Black Sea coast, while Ankara and Konya share the semi-arid climate of Central Anatolia. It was prepared in the same way as Dataset~1, with 1,000 cells drawn at random from the land cells. Landsat does not pass over Samsun on the same days, so each Samsun date is matched to the nearest date of Dataset~1.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/study_areas.pdf}
+\caption{LST of one summer scene per city. White areas are the sea or masked pixels.}
+\label{fig:areas}
+\end{figure}
+
+\subsection{Main Comparison: Ankara and Konya}
+\label{sec:main}
+\cref{tab:main} and \cref{fig:box} show the results of the main experiment. All models that use the indices are much better than the baselines in their own city. The date alone already explains 64\% of the variance in Ankara and 40\% in Konya, so the baseline to beat is Date mean and not Mean.
+
+\begin{table}[t]
+\caption{Dataset~1: test results of the model trained in the test city (own) and of the model trained in the other city (other), as means over the splits. The gap is computed before rounding.}
+\label{tab:main}
+\centering\small
+\setlength{\tabcolsep}{3.4pt}
+\input{tables/main}
+\end{table}
+
+\textbf{H1 holds within a city.} Random Forest has a lower error than Ridge in both cities (1.76 against 1.91\degC{} in Ankara and 1.88 against 2.09\degC{} in Konya).
+
+\textbf{H2 holds for every model.} With random splits, the model of the other city is worse in all 30 splits, for all four models and in both directions. The Wilcoxon test for Ridge on one split (seed~42) confirms this per cell ($p = 2\times10^{-10}$ in Ankara and $p = 5\times10^{-5}$ in Konya). MAE shows the same picture on this split: for Ridge it rises from 1.59 to 2.00\degC{} in Ankara and from 1.68 to 1.84\degC{} in Konya, and for Random Forest from 1.44 to 2.16\degC{} and from 1.41 to 1.98\degC{}.
+
+\textbf{The better model at home is the worse model abroad.} Random Forest loses 0.96 and 0.88\degC{}, Ridge only 0.58 and 0.36\degC{}. After the transfer, Ridge is ahead in both directions, and Random Forest in Konya ($R^2 = 0.55$) is closer to Date mean than to its own result at home.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/main_boxplot.pdf}
+\caption{Dataset~1: test RMSE over 30 random splits. In each panel both colours are scored on the same test cells.}
+\label{fig:box}
+\end{figure}
+
+\textbf{Spatial blocks.} With 4\,km blocks (right half of \cref{tab:main}) the within-city errors hardly change; the largest increase for Ridge and Random Forest is 0.09\degC{}. Our within-city results are therefore not just an effect of neighbouring cells. The gaps stay, but for Konya they become smaller (0.19\degC{} for Ridge, where the other city's model is worse in 8 of 10 splits). With 2\,km blocks the order of the models is the same.
+
+\subsection{Why Does Random Forest Transfer Worse?}
+\label{sec:why}
+We compared the models of seed~42 in more detail and looked for three possible reasons.
+
+\textbf{It is not extrapolation.} Only 1.4\% of the Ankara test rows and 5.4\% of the Konya test rows have an index outside the range of the other city. On the rows inside the range, the transferred Random Forest is still worse than Ridge (2.69 against 2.43\degC{} in Ankara and 2.66 against 2.45\degC{} in Konya).
+
+\textbf{It is not a constant shift.} When the bias is removed, the RMSE of the transferred Ridge model is 0.25\degC{} above the own model in both cities. For Random Forest, 0.70\degC{} (Ankara) and 0.80\degC{} (Konya) remain. Its error is mostly a wrong pattern.
+
+\textbf{The learned relationships differ between the cities.} \cref{fig:pdp} shows the partial dependence of the predictions on each index. For Ridge, one unit of NDBI means 24\degC{} in Ankara and 43\degC{} in Konya, and one unit of NDVI 4\degC{} and 15\degC{}. The curves of the forests also bend in different places. Random Forest follows the details of its training city, and these details are what does not carry over. Ridge can only learn one slope per index, which protects it from this.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/partial_dependence.pdf}
+\caption{Partial dependence of the predicted LST on each index for the models trained in Ankara and in Konya (seed~42), computed on the test cells of both cities.}
+\label{fig:pdp}
+\end{figure}
+
+\textbf{Tuning does not change this.} We repeated the tuning with 5-fold cross-validation over 4\,km blocks and with a wider grid for Random Forest. On average, the errors changed by less than 0.04\degC{}, and the transferred Random Forest stayed worse than Ridge in 9 of 10 splits in Ankara and in all 10 in Konya.
+
+\subsection{CNN on Image Patches}
+\label{sec:cnn}
+\cref{tab:cnn} compares the CNN with Ridge and Random Forest on the 4\,km block splits.
+
+\begin{table}[t]
+\caption{CNN comparison on Dataset~1, 4\,km blocks: mean ($\pm$ standard deviation of the RMSE) over 10 splits.}
+\label{tab:cnn}
+\centering\small
+\setlength{\tabcolsep}{3.4pt}
+\input{tables/cnn}
+\end{table}
+
+\textbf{Within a city the CNN is the best model.} Its RMSE is 0.47\degC{} lower than that of Ridge in Ankara (better in 10 of 10 splits) and 0.36\degC{} lower in Konya (9 of 10). Most of this advantage is already there for CNN-cell. The gain therefore seems to come mainly from how the pixels vary inside the cell, which the cell mean hides. The neighbourhood adds only about 0.06\degC{}.
+
+\textbf{The transfer depends on the direction.} The CNN trained in Konya is the best model in Ankara (2.26\degC{}, better than Ridge in all 10 splits). The CNN trained in Ankara is worse than Ridge in Konya in 9 of 10 splits. There, CNN-cell transfers better than the full CNN, so the surroundings seem to be specific to the city. In both directions the CNN loses about 0.8\degC{}, more than Ridge.
+
+\textbf{Checks.} The windows of neighbouring cells overlap, so a test window can share pixels with a training window. We therefore scored all models again only on the test rows whose window shares no pixel with a training or validation window (about half of the rows). The CNN stays the best model at home, with 1.53\degC{} in Ankara and 1.70\degC{} in Konya. We also tried five other settings of the CNN (learning rate, dropout, weight decay, more channels, a larger dense layer), chosen on validation cells only. The chosen setting changed the test RMSE of the CNN by at most 0.01\degC{}.
+
+\textbf{Where are the errors?} \cref{fig:maps} maps the mean error of the transferred models. The errors are not random but form clusters. In Konya, all three models trained in Ankara predict the hottest cells, mostly at the edge of the study area, about 5\degC{} too cold. The CNN makes an additional error in a bright area with little vegetation in the north-east (mean albedo 0.31), which it predicts almost 5\degC{} too warm. In Ankara, the models from Konya predict the city centre too warm, and the CNN errors are smaller.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/residual_maps.pdf}
+\caption{Left: observed LST of each cell as the difference from the city mean. Others: observed minus predicted LST of the model trained in the other city, averaged over six dates and 10 splits. Red means that the model is too cold, blue that it is too warm.}
+\label{fig:maps}
+\end{figure}
+
+\subsection{Effect of the Acquisition Date}
+\label{sec:date}
+Dataset~2 shows how much the date matters (\cref{tab:d2}). In winter, both cities were imaged on the same day, and Ridge loses only 0.05\degC{}. In summer, with 32 days between the scenes, it loses 0.90 and 0.96\degC{}. Most of this is a constant shift. On one split (seed~42), the Konya model predicts Ankara 2.6\degC{} too cold on average, and the Ankara model predicts Konya 2.6\degC{} too warm. Without this shift, the RMSE of the transferred Ridge model falls from 4.13 to 3.25\degC{} in Ankara and from 4.49 to 3.66\degC{} in Konya, which is the level of the own models (3.24 and 3.65\degC{}). Random Forest again loses more than Ridge in every column. All errors are higher than on Dataset~1, because single pixels are noisier than cell means.
+
+\begin{table}[t]
+\caption{Dataset~2: test RMSE ($^\circ$C) per season, mean over 10 random splits by location.}
+\label{tab:d2}
+\centering\small
+\setlength{\tabcolsep}{3.2pt}
+\input{tables/dataset2}
+\end{table}
+
+The urban and rural labels show a limit of our features. In the summer test pixels of Konya, urban areas are 1.7\degC{} warmer than rural areas, and Ridge reproduces this (1.8\degC{}). In Ankara, urban areas are 3.1\degC{} \emph{cooler} than the dry rural areas, but even Ankara's own model predicts them to be 0.2\degC{} warmer. The three indices do not contain the information that is needed here.
+
+\subsection{Correcting a Transferred Model with a Few Labels}
+\label{sec:calibration}
+If the error is a shift, a few measurements in the target city should be enough to correct it. \cref{fig:cal} shows that this is true for Dataset~2 in summer. With 10 labelled pixels, the shift correction closes 91\% of the gap of Ridge in Ankara and 71\% in Konya; with 20 pixels it closes 93\% and 91\%. For Random Forest it is only 43--70\%.
+
+On Dataset~1 there is less to gain, because both cities were imaged on the same days. In Ankara, correcting each date with 10 cells closes 77\% of the gap of Ridge, 45\% of Random Forest and 32\% of the CNN. In Konya it closes 14\% for Ridge and nothing for the CNN. This fits the decomposition of the error: in Ankara, the shift explains 55\% of the gap of Ridge, but only 28\% for Random Forest and 14\% for the CNN. The more flexible the model, the larger the part of its error that a shift cannot repair.
+
+Two practical points follow. A single labelled cell is not enough; in about two thirds of the cases it makes the predictions worse. And with 50 cells in Ankara or 100 in Konya, a small local Ridge model is as good as the corrected one, so the other city's model is no longer needed. A cell of Dataset~1 has up to six dates, so this means about 300--600 labels.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/calibration.pdf}
+\caption{Test RMSE of a transferred model after correction with $k$ labelled cells (Dataset~1, date shift, 4\,km blocks) or pixels (Dataset~2, shift). Mean over 10 splits. Dotted and dashed lines have the colour of their model.}
+\label{fig:cal}
+\end{figure}
+
+\subsection{A City in Another Climate: Samsun}
+\label{sec:samsun}
+Samsun is greener and cooler than the other two cities, and its LST follows NDVI much more closely (correlation $-0.82$, against $-0.27$ in Ankara and $-0.48$ in Konya). In 29\% of the Samsun rows, at least one index lies outside the range of Ankara; for Konya it is 4\%.
+
+\begin{table}[t]
+\caption{Three cities: mean over 30 random splits. Columns give the training city, bold numbers are the city's own model. In the last three columns, the mean error of every date is removed.}
+\label{tab:samsun}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\input{tables/samsun}
+\end{table}
+
+\cref{tab:samsun} shows that the transfer between Samsun and the other cities costs 2.0--3.1\degC{}, several times more than between Ankara and Konya. Within Samsun, Ridge and Random Forest reach an $R^2$ of 0.80 and 0.88. The models from Ankara and Konya reach only $-0.22$ to 0.21 there, so they are hardly better than predicting the mean.
+
+\cref{fig:samsun} explains a large part of this. Ankara and Konya become warmer and cooler together, but Samsun does not follow them: on the date matched to 10~July 2025, the hottest day of the other two cities, it is about 11\degC{} cooler. The date effects learned in one climate are therefore wrong in the other. When we remove the mean error of every date, 60--92\% of the gap disappears. This part mixes the weather, the 2--10 days between the scenes and the climate itself, and we cannot separate them with our data. What remains is the error in the relationship between the indices and LST. It is smaller for Ridge (0.20--0.75\degC{}) than for Random Forest (0.31--1.23\degC{}) in all four directions, as between Ankara and Konya. In raw RMSE, however, Random Forest is better than Ridge when the target city is Samsun. The advantage of Ridge in \cref{sec:main} should therefore not be generalized to every pair of cities.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/samsun.pdf}
+\caption{Left: mean LST per date; Samsun values are from the nearest available day. Right: cross-city gap (A: Ankara, K: Konya, S: Samsun; training city $\rightarrow$ test city) before and after removing the mean error of every date.}
+\label{fig:samsun}
+\end{figure}
+
+\subsection{Limitations}
+\label{sec:limits}
+(i)~We study three cities in one country, and only one of them has a different climate. (ii)~The date is a one-hot feature, so our models cannot predict a day that is not in the training data. In Samsun and in the summer scenes of Dataset~2, the effects of date and city cannot be separated. (iii)~Three indices are not enough to describe a city, as the urban--rural contrast in Ankara shows. Elevation, building height and soil moisture are missing. (iv)~The CNN was only tuned lightly and was not tested in Samsun. (v)~The target is LST from the satellite product, not a measurement on the ground, and it describes the surface and not the air.
+
+\section{Conclusions}
+\label{sec:conclusion}
+We tested how well models that predict LST from Landsat indices work in a city they have never seen. Three results stand out. First, changing the city costs accuracy for every model: 0.4--1.0\degC{} between two similar cities imaged on the same days, and 2.0--3.1\degC{} when the climate changes as well. Second, a higher accuracy at home does not mean a better transfer. Random Forest and the CNN beat Ridge within a city, but between Ankara and Konya they lose more, because they also learn patterns that belong to one city. Third, a large part of the loss is the temperature level of the day. In the 2021 summer scenes, 10--20 labels from the target city corrected most of it, but they cannot repair a wrong pattern.
+
+For practice, this means that a model should be tested in another city before it is used there, and that a simple model with a few local labels is a safe first choice. The next steps would be to replace the one-hot date by weather variables such as air temperature, so that a model can also be used on new days, to add features such as elevation, to train on several cities at once, and to test the CNN in more climates.
+
+\bibliography{references}
+\bibliographystyle{iclr2027_conference}
+
+\end{document}

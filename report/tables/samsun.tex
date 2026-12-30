@@ -1,0 +1,14 @@
+\begin{tabular}{@{}llccccccccc@{}}
+\toprule
+& & \multicolumn{3}{c}{RMSE ($^\circ$C)} & \multicolumn{3}{c}{$R^2$} & \multicolumn{3}{c}{RMSE, date levels removed} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-11}
+Test city & Model & Ankara & Konya & Samsun & Ankara & Konya & Samsun & Ankara & Konya & Samsun \\
+\midrule
+Ankara & Ridge & \textbf{1.91} & 2.49 & 4.39 & \textbf{0.77} & 0.61 & $-$0.20 & \textbf{1.91} & 2.00 & 2.11 \\
+ & Random Forest & \textbf{1.76} & 2.72 & 4.59 & \textbf{0.81} & 0.54 & $-$0.31 & \textbf{1.76} & 2.26 & 2.07 \\
+Konya & Ridge & 2.45 & \textbf{2.09} & 4.05 & 0.65 & \textbf{0.75} & 0.04 & 2.20 & \textbf{2.08} & 2.46 \\
+ & Random Forest & 2.76 & \textbf{1.88} & 4.49 & 0.55 & \textbf{0.79} & $-$0.18 & 2.50 & \textbf{1.87} & 2.46 \\
+Samsun & Ridge & 4.96 & 5.03 & \textbf{2.02} & $-$0.18 & $-$0.22 & \textbf{0.80} & 2.74 & 2.76 & \textbf{2.01} \\
+ & Random Forest & 4.68 & 4.06 & \textbf{1.59} & $-$0.05 & 0.21 & \textbf{0.88} & 2.81 & 2.46 & \textbf{1.58} \\
+\bottomrule
+\end{tabular}

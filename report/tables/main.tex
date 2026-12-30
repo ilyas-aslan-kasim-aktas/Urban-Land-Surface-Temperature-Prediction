@@ -1,0 +1,18 @@
+\begin{tabular}{@{}llcccccccccc@{}}
+\toprule
+& & \multicolumn{5}{c}{Random cells, 30 splits} & \multicolumn{5}{c}{4\,km blocks, 10 splits} \\
+\cmidrule(lr){3-7}\cmidrule(l){8-12}
+& & \multicolumn{3}{c}{RMSE ($^\circ$C)} & \multicolumn{2}{c}{$R^2$} & \multicolumn{3}{c}{RMSE ($^\circ$C)} & \multicolumn{2}{c}{$R^2$} \\
+Test city & Model & own & other & gap & own & other & own & other & gap & own & other \\
+\midrule
+Ankara & Mean & 4.01 & 4.18 & 0.17 & 0.00 & $-$0.09 & 4.01 & 4.21 & 0.20 & $-$0.01 & $-$0.11 \\
+ & Date mean & 2.40 & 2.80 & 0.41 & 0.64 & 0.51 & 2.36 & 2.83 & 0.47 & 0.65 & 0.50 \\
+ & Ridge & 1.91 & 2.49 & 0.58 & 0.77 & 0.61 & 1.96 & 2.59 & 0.63 & 0.76 & 0.58 \\
+ & Random Forest & 1.76 & 2.72 & 0.96 & 0.81 & 0.54 & 1.85 & 2.78 & 0.92 & 0.78 & 0.51 \\
+\midrule
+Konya & Mean & 4.15 & 4.30 & 0.15 & 0.00 & $-$0.08 & 4.01 & 4.03 & 0.02 & $-$0.05 & $-$0.05 \\
+ & Date mean & 3.20 & 3.50 & 0.30 & 0.40 & 0.28 & 3.03 & 3.16 & 0.13 & 0.41 & 0.36 \\
+ & Ridge & 2.09 & 2.45 & 0.36 & 0.75 & 0.65 & 2.02 & 2.20 & 0.19 & 0.73 & 0.68 \\
+ & Random Forest & 1.88 & 2.76 & 0.88 & 0.79 & 0.55 & 1.93 & 2.53 & 0.59 & 0.75 & 0.58 \\
+\bottomrule
+\end{tabular}
