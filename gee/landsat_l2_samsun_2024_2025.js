@@ -4,9 +4,9 @@
  * Landsat 8/9 Collection 2 Level-2, Tier 1
  *
  * Exports the original band values and QA bands, in the same format as
- * kasim_google_earth_engine_code.md (Ankara and Konya).
+ * landsat_l2_ankara_konya_2024_2025.js (Ankara and Konya).
  * No scaling, cloud masking or sampling is performed here;
- * see ksm_landsat_preprocessing.ipynb.
+ * see 01_preprocessing.ipynb.
  */
 
 var FOLDER = 'LST_Level2_Samsun';

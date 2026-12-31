@@ -1,17 +1,17 @@
-# Python packages used by example.ipynb and ksm_landsat_preprocessing.ipynb.
-# Lower bounds are the versions the notebooks were run with (Python 3.14).
+# Python packages used by the three notebooks and report/make_figures.py, report/make_tables.py.
+# Exact versions of the environment the final results were computed with: Python 3.14.10, CPU only.
 # Install with:  pip install -r requirements.txt
-numpy>=2.3
-pandas>=3.0
-scikit-learn>=1.9
-scipy>=1.18
-matplotlib>=3.11
-joblib>=1.5
-rasterio>=1.5
-pyproj>=3.8
-shapely>=2.2
-ipykernel>=7.4
+numpy==2.3.5
+pandas==3.0.5
+scikit-learn==1.9.0
+scipy==1.18.0
+matplotlib==3.11.1
+joblib==1.5.3
+rasterio==1.5.2
+pyproj==3.8.0
+shapely==2.2.0
+ipykernel==7.4.0
 
-# CNN section of example.ipynb (CPU is enough). For a smaller CPU-only build use instead:
-#   pip install torch --index-url https://download.pytorch.org/whl/cpu
-torch>=2.16
+# CNN sections of 02_experiments.ipynb (CPU is enough). For the smaller CPU-only build use instead:
+#   pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0

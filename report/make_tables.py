@@ -6,7 +6,7 @@ import pandas as pd
 OUT = "report/tables/"
 NAME = {"mean": "Mean", "date_mean": "Date mean", "ridge": "Ridge", "rf": "Random Forest", "cnn": "CNN ($30\\times30$)", "cnn_cell": "CNN-cell ($10\\times10$)"}
 f2 = lambda v: f"{v:.2f}".replace("-0.00", "0.00").replace("-", "$-$")
-runs = pd.read_csv("three_city_runs.csv")
+runs = pd.read_csv("results/three_city_runs.csv")
 OTHER = {"Ankara": "Konya", "Konya": "Ankara"}
 
 
@@ -33,9 +33,9 @@ write("main", "llccccccccccc"[:12],
       "Test city & Model & own & other & gap & own & other & own & other & gap & own & other \\\\", rows)
 
 # CNN comparison on the 4 km block split; R² = 1 - RMSE² / Var(test LST) is taken from the notebook output
-cnn = pd.read_csv("cnn_results.csv")
+cnn = pd.read_csv("results/cnn_results.csv")
 c = cnn.groupby(["test_city", "model", "setting"])[["rmse_all", "rmse_clean"]].agg(["mean", "std"])
-nb = json.load(open("example.ipynb"))["cells"]
+nb = json.load(open("02_experiments.ipynb"))["cells"]
 text = next("".join("".join(o.get("text", [])) + "".join(o.get("data", {}).get("text/plain", [])) + "\n" for o in x["outputs"]) for x in nb
             if x["cell_type"] == "code" and "CNN comparison: test R²" in "".join(x["source"]))
 text = text[text.index("CNN comparison: test R²"):]
@@ -57,8 +57,8 @@ write("cnn", "lcccccccc", "& \\multicolumn{4}{c}{Tested on Ankara} & \\multicolu
       "& \\multicolumn{2}{c}{RMSE ($^\\circ$C)} & \\multicolumn{2}{c}{$R^2$} & \\multicolumn{2}{c}{RMSE ($^\\circ$C)} & \\multicolumn{2}{c}{$R^2$} \\\\\n"
       "Model & own & other & own & other & own & other & own & other \\\\", rows)
 
-# Dataset 2 per season, 10 splits by location (summary table of example.ipynb, checked against calibration_d2.csv)
-d2 = pd.read_csv("calibration_d2.csv")
+# Dataset 2 per season, 10 splits by location (summary table of 02_experiments.ipynb, checked against calibration_d2.csv)
+d2 = pd.read_csv("results/calibration_d2.csv")
 d2 = d2[d2["method"].eq("within") | (d2["method"].eq("none") & d2["k"].eq(1))].groupby(["season", "test_city", "model", "method"])["rmse"].mean()
 MEAN_ROW = {("summer", "Ankara"): (3.694, 4.750), ("winter", "Ankara"): (2.454, 2.497), ("summer", "Konya"): (4.710, 5.610), ("winter", "Konya"): (2.424, 2.470)}
 rows = []

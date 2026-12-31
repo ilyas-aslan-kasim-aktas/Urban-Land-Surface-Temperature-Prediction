@@ -1,7 +1,7 @@
 """Figures of the final report. Run from the repository root: python report/make_figures.py
 
 Reads the saved results (CSV files) and the Landsat rasters. Only the partial dependence figure trains
-models: Ridge and Random Forest for seed 42, with the same code as example.ipynb.
+models: Ridge and Random Forest for seed 42, with the same code as 02_experiments.ipynb.
 """
 import json
 import matplotlib
@@ -37,7 +37,7 @@ def save(fig, name):
 
 
 PREVIEW = False
-frames = {c: pd.read_csv(f"processed/{c.lower()}_all_dates.csv").query("valid_fraction >= 0.95").reset_index(drop=True) for c in CITY}
+frames = {c: pd.read_csv(f"data/processed/{c.lower()}_all_dates.csv").query("valid_fraction >= 0.95").reset_index(drop=True) for c in CITY}
 DATE_MAP = {"2024-06-15": "2024-06-21", "2024-08-02": "2024-07-31", "2024-08-10": "2024-08-16",
             "2025-06-26": "2025-06-24", "2025-07-20": "2025-07-10", "2025-08-13": "2025-08-11"}
 
@@ -47,7 +47,7 @@ def fig_maps():
     scenes = {"Ankara": "20240816", "Konya": "20240816", "Samsun": "20240810"}
     fig, axes = plt.subplots(1, 3, figsize=(5.5, 1.85), layout="constrained")
     for ax, (city, day) in zip(axes, scenes.items()):
-        with rasterio.open(f"LST_Level2/{city.lower()}_{day}_level2_raw.tif") as src:
+        with rasterio.open(f"data/LST_Level2/{city.lower()}_{day}_level2_raw.tif") as src:
             st, qa, sat = (src.read(b).astype(float) for b in (6, 7, 8))
             ext = [0, src.width * 0.03, 0, src.height * 0.03]
             bad = (st == src.nodata) | ((qa.astype(int) & 191) != 0) | (sat != 0)
@@ -64,7 +64,7 @@ def fig_maps():
 def fig_cnn():
     df = frames["Ankara"]
     row = df[df["date"] == "2024-08-16"].sort_values("ndvi").iloc[-120]
-    with rasterio.open("LST_Level2/ankara_20240816_level2_raw.tif") as src:
+    with rasterio.open("data/LST_Level2/ankara_20240816_level2_raw.tif") as src:
         d, tr = src.read(), src.transform
     b, r, n, s1, s2 = (d[i].astype(float) * 0.0000275 - 0.2 for i in range(5))
     chan = {"NDVI": (n - r) / (n + r), "NDBI": (s1 - n) / (s1 + n),
@@ -94,7 +94,7 @@ def fig_cnn():
 
 # 3. Dataset 1: within-city and cross-city RMSE, 30 random splits
 def fig_box():
-    d = pd.read_csv("three_city_runs.csv")
+    d = pd.read_csv("results/three_city_runs.csv")
     d = d[(d["Split"] == "random cell") & (d["Trained on"] != "Samsun")]
     fig, axes = plt.subplots(1, 2, figsize=(5.5, 1.75), sharey=True, layout="constrained")
     for ax, city in zip(axes, ["Ankara", "Konya"]):
@@ -111,9 +111,9 @@ def fig_box():
     save(fig, "main_boxplot")
 
 
-# 4. Partial dependence, seed 42 (models trained with the code of example.ipynb)
+# 4. Partial dependence, seed 42 (models trained with the code of 02_experiments.ipynb)
 def fig_pdp():
-    cells = json.load(open("example.ipynb"))["cells"]
+    cells = json.load(open("02_experiments.ipynb"))["cells"]
     ns = {"display": lambda *a: None}
     exec("".join(cells[1]["source"]) + "\n" + "".join(cells[2]["source"]) + "\n" + "".join(cells[14]["source"])
          + '\nNUMERIC_FEATURES=["ndvi","ndbi","albedo"]\nCAT_FEATURES=["date"]\n', ns)
@@ -137,7 +137,7 @@ def fig_pdp():
 
 # 5. Where the transferred models are wrong: mean residual per cell (10 seeds, six dates)
 def fig_residuals():
-    p = pd.read_csv("cnn_predictions.csv.gz")
+    p = pd.read_csv("results/cnn_predictions.csv.gz")
     p = p[p["trained_on"] != p["city"]].groupby(["model", "city", "grid_id", "date"])["pred"].mean().reset_index()
     fig, axes = plt.subplots(2, 4, figsize=(5.5, 2.95), layout="constrained")
     for i, city in enumerate(["Ankara", "Konya"]):
@@ -161,7 +161,7 @@ def fig_residuals():
 
 # 6. Recalibration with k labelled cells of the target city
 def fig_calibration():
-    d1 = pd.read_csv("calibration_d1_blocks.csv"); d2 = pd.read_csv("calibration_d2.csv"); d2 = d2[d2["season"] == "summer"]
+    d1 = pd.read_csv("results/calibration_d1_blocks.csv"); d2 = pd.read_csv("results/calibration_d2.csv"); d2 = d2[d2["season"] == "summer"]
     fig, axes = plt.subplots(1, 4, figsize=(5.5, 1.75), layout="constrained")
     K = [1, 5, 10, 20, 50, 100]
     for ax, (d, city, method, title) in zip(axes, [(d2, "Ankara", "shift", "Dataset 2, summer\nKonya → Ankara"), (d2, "Konya", "shift", "Dataset 2, summer\nAnkara → Konya"),
@@ -189,7 +189,7 @@ def fig_samsun():
         ax.plot(range(6), m, "-o", color=CITY[c], ms=3, lw=1.4, label=c)
     ax.set_xticks(range(6), [f"{x[8:]}/{x[5:7]}\n{x[:4]}" for x in m.index], fontsize=6); ax.set_ylabel("Mean LST (°C)"); ax.legend(loc="upper left", borderaxespad=0.1, labelspacing=0.2)
     ax.set_ylim(35, 52)
-    d = pd.read_csv("three_city_runs.csv"); d = d[d["Split"] == "random cell"]
+    d = pd.read_csv("results/three_city_runs.csv"); d = d[d["Split"] == "random cell"]
     key = ["seed", "Model", "Test city"]; own = d[d["Trained on"] == d["Test city"]]
     g = d.merge(own[key + ["RMSE", "RMSE without date bias"]], on=key, suffixes=("", " own")); g = g[g["Trained on"] != g["Test city"]]
     g["gap"] = g["RMSE"] - g["RMSE own"]; g["gap2"] = g["RMSE without date bias"] - g["RMSE without date bias own"]
