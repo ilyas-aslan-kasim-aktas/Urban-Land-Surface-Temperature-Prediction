@@ -41,6 +41,7 @@ docs/                    progress report and final presentation
 | `data/legacy/` | Earlier GEE export (500 random cells per city), used **only** for the progress report; not used by the notebooks |
 | `gee/landsat_l2_ankara_konya_2024_2025.js` | Google Earth Engine script that exported the Ankara and Konya rasters in `data/LST_Level2/` (raw band values, no processing) |
 | `gee/landsat_l2_samsun_2024_2025.js` | The same export for the Samsun rasters |
+| `gee/landsat_l2_urban_rural_2021.js` | Google Earth Engine script for Dataset 2 (urban / rural pixels, 2021); a later version than the one behind the CSV: it also exports `group_id` and quality-control columns, and its sample size may differ |
 | `results/cnn_results.csv`, `results/cnn_predictions.csv.gz` | Ridge, Random Forest and the two CNNs, Ankara and Konya, 4 km blocks, 10 seeds: test RMSE and per-row predictions |
 | `results/cnn_tuning.csv`, `results/cnn_tuned_results.csv`, `results/cnn_tuned_predictions.csv.gz` | CNN tuning on the validation blocks and the 10-seed evaluation of the chosen setting |
 | `results/three_city_runs.csv` | Baselines, Ridge and Random Forest trained in each of the three cities and tested in all of them, random and 4 km block splits |
@@ -66,7 +67,7 @@ Run the notebooks from the repository root, in this order. All splits and models
 
 | Notebook | What it writes | Run time (12-core CPU) |
 |---|---|---|
-| `01_preprocessing.ipynb` | `data/processed/*.csv` | a few minutes |
+| `01_preprocessing.ipynb` | `data/processed/*.csv` | about 2 minutes |
 | `02_experiments.ipynb` | `results/cnn_*`, `results/three_city_runs.csv` | about 2 h with the saved results; if everything is recomputed, add about 3.7 h (CNN), 3.5 h (CNN tuning), 2.5 h (Samsun CNN) and under 1 h (three cities) |
 | `03_calibration.ipynb` | `results/calibration_*.csv` | a few minutes with the saved results; about 3 h if everything is recomputed |
 
@@ -82,6 +83,8 @@ Every saved result was written by the code in the notebooks; nothing was edited 
 - Ridge agrees exactly between all runs. **Random Forest can differ by up to about 0.01 °C between runs**: in a few tunings two settings (`max_depth` None and 20) have exactly the same validation RMSE, because the trees fitted on the training part never reach depth 20. Which one is chosen then depends on rounding at the level of 1e-15 in the parallel computation, and after the refit on train + validation the two give slightly different models. The checks in the notebooks allow for this.
 
 `03_calibration.ipynb` copies the few helper functions it needs from `02_experiments.ipynb`.
+
+Running `01_preprocessing.ipynb` again gives exactly the same cell values (NDVI, NDBI, albedo, LST, `valid_fraction`). Only `longitude` / `latitude` can differ in the last digit (about 1e-14°), depending on the PROJ version behind `pyproj`; this is below a millimetre and leaves the spatial blocks unchanged.
 
 ## Where each result comes from
 

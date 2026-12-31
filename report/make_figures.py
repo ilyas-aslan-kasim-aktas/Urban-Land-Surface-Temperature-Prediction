@@ -114,8 +114,16 @@ def fig_box():
 # 4. Partial dependence, seed 42 (models trained with the code of 02_experiments.ipynb)
 def fig_pdp():
     cells = json.load(open("02_experiments.ipynb"))["cells"]
+
+    def code_cell(marker):
+        """Source of the one code cell of 02_experiments.ipynb that contains marker (cells are found by content, not by position)."""
+        hits = ["".join(c["source"]) for c in cells if c["cell_type"] == "code" and marker in "".join(c["source"])]
+        assert len(hits) == 1, f"{marker!r} found in {len(hits)} cells of 02_experiments.ipynb"
+        return hits[0]
+
     ns = {"display": lambda *a: None}
-    exec("".join(cells[1]["source"]) + "\n" + "".join(cells[2]["source"]) + "\n" + "".join(cells[14]["source"])
+    exec("\n".join(code_cell(m) for m in ["from sklearn.ensemble import RandomForestRegressor",   # imports
+                                          "def split_train_val_test(", "def make_model("])
          + '\nNUMERIC_FEATURES=["ndvi","ndbi","albedo"]\nCAT_FEATURES=["date"]\n', ns)
     F, T = ["ndvi", "ndbi", "albedo", "date"], "lst_c"
     parts = {c: ns["split_train_val_test"](frames[c], random_state=42) for c in ["Ankara", "Konya"]}
