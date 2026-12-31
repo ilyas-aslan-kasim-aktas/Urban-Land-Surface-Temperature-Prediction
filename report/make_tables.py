@@ -73,13 +73,24 @@ write("dataset2", "lcccccccccccc", "& \\multicolumn{6}{c}{Winter (same day)} & \
       "& \\multicolumn{3}{c}{Ankara} & \\multicolumn{3}{c}{Konya} & \\multicolumn{3}{c}{Ankara} & \\multicolumn{3}{c}{Konya} \\\\\n"
       "Model & own & other & gap & own & other & gap & own & other & gap & own & other & gap \\\\", rows)
 
-# Samsun: every training city on every test city
-s = runs[runs["Split"] == "random cell"].groupby(["Test city", "Model", "Trained on"])[["RMSE", "R²", "RMSE without date bias"]].mean()
+# Samsun: every training city on every test city, 4 km blocks, before and after a date shift with 10 labelled cells
+cal = pd.concat([pd.read_csv("results/calibration_samsun_blocks.csv"),
+                 pd.read_csv("results/calibration_cnn.csv").query("model == 'cnn'"),
+                 pd.read_csv("results/calibration_cnn_samsun.csv").query("model == 'cnn'")])
+cal = cal[cal["method"].eq("date_shift") & cal["k"].eq(10)].groupby(["test_city", "model", "trained_on"])["rmse"].mean()
+s = pd.read_csv("results/cnn_samsun_results.csv").groupby(["test_city", "model", "trained_on"])["rmse_all"].agg(["mean", "std"])
+CITIES = ["Ankara", "Konya", "Samsun"]
 rows = []
-for city in ["Ankara", "Konya", "Samsun"]:
-    for i, model in enumerate(["ridge", "rf"]):
-        cells = [f"\\textbf{{{f2(s.loc[(city, model, t), col])}}}" if t == city else f2(s.loc[(city, model, t), col])
-                 for col in ["RMSE", "R²", "RMSE without date bias"] for t in ["Ankara", "Konya", "Samsun"]]
+for city in CITIES:
+    for i, model in enumerate(["ridge", "rf", "cnn"]):
+        cells = []
+        for t in CITIES:
+            v = s.loc[(city, model, t)]
+            mean = f"\\textbf{{{v['mean']:.2f}}}" if t == city else f"{v['mean']:.2f}"
+            cells.append(f"{mean} {{\\scriptsize$\\pm${v['std']:.2f}}}")
+        cells += ["--" if t == city else f2(cal[(city, model, t)]) for t in CITIES]
         rows.append(f"{city if i == 0 else ''} & {NAME[model]} & " + " & ".join(cells))
-write("samsun", "llccccccccc", "& & \\multicolumn{3}{c}{RMSE ($^\\circ$C)} & \\multicolumn{3}{c}{$R^2$} & \\multicolumn{3}{c}{RMSE, date levels removed} \\\\\n"
-      "\\cmidrule(lr){3-5}\\cmidrule(lr){6-8}\\cmidrule(l){9-11}\nTest city & Model & Ankara & Konya & Samsun & Ankara & Konya & Samsun & Ankara & Konya & Samsun \\\\", rows)
+    if city != "Samsun":
+        rows.append("\\midrule")
+write("samsun", "llcccccc", "& & \\multicolumn{3}{c}{RMSE ($^\\circ$C), trained in} & \\multicolumn{3}{c}{after date shift, 10 cells} \\\\\n"
+      "\\cmidrule(lr){3-5}\\cmidrule(l){6-8}\nTest city & Model & Ankara & Konya & Samsun & Ankara & Konya & Samsun \\\\", rows)

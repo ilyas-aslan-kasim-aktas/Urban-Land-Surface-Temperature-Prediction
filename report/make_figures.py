@@ -170,7 +170,7 @@ def fig_residuals():
 # 6. Recalibration with k labelled cells of the target city
 def fig_calibration():
     d1 = pd.read_csv("results/calibration_d1_blocks.csv"); d2 = pd.read_csv("results/calibration_d2.csv"); d2 = d2[d2["season"] == "summer"]
-    fig, axes = plt.subplots(1, 4, figsize=(5.5, 1.75), layout="constrained")
+    fig, axes = plt.subplots(1, 4, figsize=(5.5, 1.65), layout="constrained")
     K = [1, 5, 10, 20, 50, 100]
     for ax, (d, city, method, title) in zip(axes, [(d2, "Ankara", "shift", "Dataset 2, summer\nKonya → Ankara"), (d2, "Konya", "shift", "Dataset 2, summer\nAnkara → Konya"),
                                                    (d1, "Ankara", "date_shift", "Dataset 1\nKonya → Ankara"), (d1, "Konya", "date_shift", "Dataset 1\nAnkara → Konya")]):
@@ -190,7 +190,7 @@ def fig_calibration():
 
 # 7. Samsun: temperature level per date, and the gap before and after removing it
 def fig_samsun():
-    fig, axes = plt.subplots(1, 2, figsize=(5.5, 1.95), layout="constrained", width_ratios=[1, 1.35])
+    fig, axes = plt.subplots(1, 2, figsize=(5.5, 1.75), layout="constrained", width_ratios=[1, 1.35])
     ax = axes[0]
     for c, df in frames.items():
         m = (df["date"].map(DATE_MAP) if c == "Samsun" else df["date"]).to_frame("date").assign(y=df["lst_c"]).groupby("date")["y"].mean()

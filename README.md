@@ -2,8 +2,6 @@
 
 Kasım Aktaş, İlyas Aslan · AID202 Foundations of Machine Learning, Hacettepe University, Fall 2026 (Project 18)
 
-> **Draft.** The final report link is still open (*TODO*).
-
 How well does a model that predicts land surface temperature (LST) from Landsat 8/9 NDVI, NDBI and albedo in one city work in another city it has never seen? We train models in Ankara and test them in Konya, and the other way round, and add Samsun as a third city with a different (humid) climate. Within-city and cross-city errors are always compared on the same test cells. We also measure how much of the loss a few labelled cells from the target city can recover.
 
 **Main findings** (test RMSE in °C; details and all numbers in the notebooks):
@@ -13,9 +11,9 @@ How well does a model that predicts land surface temperature (LST) from Landsat 
 - **A small CNN on 30 × 30 pixel patches is best within a city.** Within-city RMSE is 1.49 / 1.66 / 1.58 (Ankara / Konya / Samsun) against Ridge's 1.96 / 2.02 / 2.07 (4 km blocks, 10 seeds). Its transfer depends on the direction: between Ankara and Konya it is best into Ankara and worse than Ridge into Konya; from Samsun to Ankara and Konya Ridge transfers best. A light tuning changed its errors by at most 0.01 °C.
 - **The acquisition date matters.** Scenes taken on the same day transfer almost for free. Summer scenes a month apart cost about 1 °C, mostly as a constant shift.
 - **Transfer to a different climate costs far more.** Between Samsun and the other two cities Ridge and Random Forest lose 2.0–3.1 °C, against 0.4–1.0 °C between Ankara and Konya (30 random splits). A single constant shift explains little of this, but 60–92 % of the loss disappears when the mean error of every date is removed: the date levels of Samsun move against those of Ankara and Konya (correlation −0.7). That part mixes weather, acquisition date (2–10 days apart) and climate, which this data cannot separate.
-- **Recalibration helps when the error is a shift, and with Samsun the shift depends on the date.** With 10 labelled target-city cells, a separate shift per date (`date_shift`) removes 58–91 % of the gap in the four directions with Samsun (4 km blocks), against 4–77 % between Ankara and Konya; a single shift and a linear correction hardly help. After this calibration the models end up close to each other (for example 2.10–2.17 °C for all four models from Samsun to Ankara). Into Samsun, a Ridge trained on 20 Samsun cells alone is still better than any calibrated transferred model. On Dataset 2 in summer, 10–20 labelled pixels remove 71–93 % of the gap of Ridge (43–70 % for Random Forest). A single labelled cell almost always makes things worse.
+- **Recalibration helps when the error is a shift, and with Samsun the shift depends on the date.** With 10 labelled target-city cells, a separate shift per date (`date_shift`) removes 58–91 % of the gap in the four directions with Samsun (4 km blocks), against 4–77 % between Ankara and Konya; a single shift and a linear correction hardly help. After this calibration the models end up close to each other (for example 2.10–2.17 °C for all four models from Samsun to Ankara). Into Samsun, a Ridge trained on 20 Samsun cells alone is still better than any calibrated transferred model. On Dataset 2 in summer, 10–20 labelled pixels remove 71–93 % of the gap of Ridge (43–70 % for Random Forest). A single labelled cell is not enough: between Ankara and Konya and on Dataset 2 it makes the error larger in about 70 % of the cases.
 
-Final report: *TODO: link* (source and figures in `report/`)
+Final report: [report/AID202_P18_Final_Report.pdf](report/AID202_P18_Final_Report.pdf) (LaTeX source and figures in `report/`)
 
 ## Repository structure
 
@@ -105,7 +103,20 @@ Running `01_preprocessing.ipynb` again gives exactly the same cell values (NDVI,
 | Recalibration, Ankara and Konya | `03_calibration.ipynb`, *Dataset 1: …* (random split, 4 km blocks, CNN), *Dataset 2: calibration per season* |
 | Recalibration with Samsun | `03_calibration.ipynb`, *Third city: Samsun*, *Samsun: calibrating the CNN* |
 
-*TODO: map to the table and figure numbers of the final report.*
+Tables and figures of the final report:
+
+| In the report | Content | Source |
+|---|---|---|
+| Table 1 | Datasets | `data/processed/`, `data/Ankara_Konya_urban_rural_L8_2021.csv` |
+| Table 2, Figure 3 | Baselines, Ridge and Random Forest, Ankara and Konya | `results/three_city_runs.csv` |
+| Table 3 | CNN comparison | `results/cnn_results.csv`; R² from `02_experiments.ipynb`, *R² for every experiment* |
+| Table 4 | Dataset 2 per season | `results/calibration_d2.csv`; Mean row from `02_experiments.ipynb`, *Model comparison on Dataset 2* |
+| Table 5 | Three cities with the CNN, before and after `date_shift` | `results/cnn_samsun_results.csv`, `calibration_samsun_blocks.csv`, `calibration_cnn.csv`, `calibration_cnn_samsun.csv` |
+| Figures 1, 2 | CNN input and architecture, study areas | `data/LST_Level2/`, `data/processed/` |
+| Figure 4 | Partial dependence (seed 42) | `02_experiments.ipynb`, *Why does Random Forest transfer worse than Ridge?* |
+| Figure 5 | Error maps | `results/cnn_predictions.csv.gz` |
+| Figure 6 | Recalibration | `results/calibration_d1_blocks.csv`, `results/calibration_d2.csv` |
+| Figure 7 | Samsun: date levels and gap | `data/processed/`, `results/three_city_runs.csv` |
 
 ## Data
 
