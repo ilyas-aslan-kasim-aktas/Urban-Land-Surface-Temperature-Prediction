@@ -44,7 +44,7 @@ This is an evaluation study with existing methods, and our work is in the design
 \begin{itemize}
 \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
 \item H2 holds: with random splits, every model is worse in the other city in all 30 splits.
-\item H1 holds only within a city. Random Forest beats Ridge at home, but between Ankara and Konya it loses about twice as much and becomes the worse model.
+\item H1 holds at home in all three cities. Between Ankara and Konya, Random Forest loses about twice as much and becomes the worse model; into Samsun it beats Ridge.
 \item A CNN that sees the pixels of a cell is the best model at home in all three cities, but it does not solve the transfer problem.
 \item The acquisition date and the climate of the target city matter as much as the model.
 \end{itemize}
@@ -82,7 +82,7 @@ where $\alpha$ is chosen from 50 values between $10^{-3}$ and $10^{4}$. The thre
 
 \textbf{Random Forest} \citep{breiman2001random} averages 300 regression trees and can learn nonlinear relationships. We tune the maximum depth (10, 20, unlimited), the minimum leaf size (1, 5, 20) and the number of features per split (square root or all). Both use scikit-learn \citep{pedregosa2011sklearn}.
 
-\textbf{CNN.} The models above only see the mean of each index over a cell. The CNN sees the pixels. Its input is a window of $30\times30$ pixels (900\,m), which is the cell plus a margin of 300\,m, with four channels: NDVI, NDBI, albedo and a mask of the valid pixels (\cref{fig:cnn}). Three small convolution layers are followed by average pooling to $3\times3$ regions. The one-hot date is added before the dense layer. The network has 23,953 parameters. It is trained in PyTorch \citep{paszke2019pytorch} with Adam \citep{kingma2015adam}, a learning rate of $10^{-3}$, a weight decay of $10^{-4}$, a batch size of 64 and random flips and rotations. We stop early on the validation cells and then retrain on the training and validation cells for the best number of epochs. A second version, \emph{CNN-cell}, sees only the $10\times10$ pixels of the cell itself. The difference between the two shows the value of the neighbourhood.
+\textbf{CNN.} The models above only see the mean of each index over a cell. The CNN sees the pixels. Its input is a window of $30\times30$ pixels (900\,m), which is the cell plus a margin of 300\,m, with four channels: NDVI, NDBI, albedo and a mask of the valid pixels (\cref{fig:cnn}). Three small convolution layers are followed by average pooling to $3\times3$ regions. The one-hot date is added before the dense layer. The network has 23,953 parameters. It is trained in PyTorch \citep{paszke2019pytorch} on the mean squared error with Adam \citep{kingma2015adam}, learning rate $10^{-3}$, weight decay $10^{-4}$, batch size 64 and random flips and rotations. We stop early on the validation cells and then retrain on the training and validation cells for the best number of epochs. A second version, \emph{CNN-cell}, sees only the $10\times10$ pixels of the cell itself. The difference shows the value of the neighbourhood.
 
 \begin{figure}[t]
 \centering
@@ -172,7 +172,7 @@ Dataset~2 & Ankara & 31 July 2021 & 6,902 & 6,893 & 0.23 & 0.04 & 0.21 & 45.3 \\
 \label{sec:why}
 We looked for three possible reasons in the models of seed~42.
 
-\textbf{It is not extrapolation.} Only 1.4\% of the Ankara test rows and 5.4\% of the Konya test rows have an index outside the range of the other city. On the rows inside the range, the transferred Random Forest is still worse than Ridge (2.69 against 2.43\degC{} in Ankara and 2.66 against 2.45\degC{} in Konya).
+\textbf{Out-of-range values are not the cause.} Only 1.4\% of the Ankara and 5.4\% of the Konya test rows have an index outside the range of the other city. On the other rows, the transferred Random Forest is still worse than Ridge (2.69 against 2.43\degC{} in Ankara and 2.66 against 2.45\degC{} in Konya).
 
 \textbf{It is not a constant shift.} When the bias is removed, the RMSE of the transferred Ridge model is 0.25\degC{} above the own model in both cities. For Random Forest, 0.70\degC{} (Ankara) and 0.80\degC{} (Konya) remain. Its error is mostly a wrong pattern.
 
