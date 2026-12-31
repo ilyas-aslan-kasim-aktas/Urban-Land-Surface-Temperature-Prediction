@@ -7,11 +7,11 @@ How well does a model that predicts land surface temperature (LST) from Landsat 
 **Main findings** (test RMSE in °C; details and all numbers in the notebooks):
 
 - **Every model is worse in the other city, in 30 of 30 random splits.** Ridge loses +0.58 (Ankara test) and +0.36 (Konya test). Random Forest loses about twice as much (+0.96 / +0.88).
-- **Flexible models win at home and lose most abroad.** Random Forest beats Ridge within a city but not across cities. Tuning (block cross-validation, a wider grid) does not change this.
+- **Flexible models win at home and lose most abroad.** Random Forest beats Ridge within a city, but not between Ankara and Konya (into Samsun it is better). Tuning (block cross-validation, a wider grid) does not change this.
 - **A small CNN on 30 × 30 pixel patches is best within a city.** Within-city RMSE is 1.49 / 1.66 / 1.58 (Ankara / Konya / Samsun) against Ridge's 1.96 / 2.02 / 2.07 (4 km blocks, 10 seeds). Its transfer depends on the direction: between Ankara and Konya it is best into Ankara and worse than Ridge into Konya; from Samsun to Ankara and Konya Ridge transfers best. A light tuning changed its errors by at most 0.01 °C.
 - **The acquisition date matters.** Scenes taken on the same day transfer almost for free. Summer scenes a month apart cost about 1 °C, mostly as a constant shift.
 - **Transfer to a different climate costs far more.** Between Samsun and the other two cities Ridge and Random Forest lose 2.0–3.1 °C, against 0.4–1.0 °C between Ankara and Konya (30 random splits). A single constant shift explains little of this, but 60–92 % of the loss disappears when the mean error of every date is removed: the date levels of Samsun move against those of Ankara and Konya (correlation −0.7). That part mixes weather, acquisition date (2–10 days apart) and climate, which this data cannot separate.
-- **Recalibration helps when the error is a shift, and with Samsun the shift depends on the date.** With 10 labelled target-city cells, a separate shift per date (`date_shift`) removes 58–91 % of the gap in the four directions with Samsun (4 km blocks), against 4–77 % between Ankara and Konya; a single shift and a linear correction hardly help. After this calibration the models end up close to each other (for example 2.10–2.17 °C for all four models from Samsun to Ankara). Into Samsun, a Ridge trained on 20 Samsun cells alone is still better than any calibrated transferred model. On Dataset 2 in summer, 10–20 labelled pixels remove 71–93 % of the gap of Ridge (43–70 % for Random Forest). A single labelled cell is not enough: between Ankara and Konya and on Dataset 2 it makes the error larger in about 70 % of the cases.
+- **Recalibration helps when the error is a shift, and with Samsun the shift depends on the date.** With 10 labelled target-city cells, a separate shift per date (`date_shift`) removes 58–91 % of the gap in the four directions with Samsun (4 km blocks), against 4–77 % between Ankara and Konya; a single shift and a linear correction hardly help. After this calibration the models end up close to each other (for example 2.10–2.17 °C for all four models from Samsun to Ankara). Into Samsun, a Ridge trained on 20 Samsun cells alone is still better than any calibrated transferred model. On Dataset 2 in summer, 10–20 labelled pixels remove 71–93 % of the gap of Ridge (43–70 % for Random Forest). A single labelled cell is not enough: between Ankara and Konya it makes the error larger in more than half of the cases (about two thirds with 4 km blocks).
 
 Final report: [report/AID202_P18_Final_Report.pdf](report/AID202_P18_Final_Report.pdf) (LaTeX source and figures in `report/`)
 
@@ -45,7 +45,7 @@ docs/                    progress report and final presentation
 | `results/three_city_runs.csv` | Baselines, Ridge and Random Forest trained in each of the three cities and tested in all of them, random and 4 km block splits |
 | `results/cnn_samsun_results.csv`, `results/cnn_samsun_predictions.csv.gz` | Ridge, Random Forest and the two CNNs in all three cities, 4 km blocks, 10 seeds |
 | `results/calibration_*.csv` | Calibration results: `d1` (random split), `d1_blocks`, `d2`, `cnn`, `samsun`, `samsun_blocks`, `cnn_samsun` |
-| `report/` | `main.tex` and its style files, `figures/`, `tables/`, the compiled PDF, and `make_figures.py` / `make_tables.py`, which draw the figures and tables from `results/` (run from the repository root) |
+| `report/` | `main.tex` and its style files, `figures/`, `tables/`, the compiled PDF, and `make_figures.py` / `make_tables.py`, which draw the figures and tables from `results/` (run from the repository root). Compile `main.tex` with XeLaTeX or Tectonic (pdfLaTeX can break lines differently and change the page count); the figures need the Times New Roman font |
 | `docs/` | Progress report (`P18_progress_report.pdf`) and the final presentation (`presentation/`) |
 | `requirements.txt` | Python packages with the exact versions used |
 
@@ -66,7 +66,7 @@ Run the notebooks from the repository root, in this order. All splits and models
 | Notebook | What it writes | Run time (12-core CPU) |
 |---|---|---|
 | `01_preprocessing.ipynb` | `data/processed/*.csv` | about 2 minutes |
-| `02_experiments.ipynb` | `results/cnn_*`, `results/three_city_runs.csv` | about 2 h with the saved results; if everything is recomputed, add about 3.7 h (CNN), 3.5 h (CNN tuning), 2.5 h (Samsun CNN) and under 1 h (three cities) |
+| `02_experiments.ipynb` | `results/cnn_*`, `results/three_city_runs.csv` | about 1 h with the saved results; if everything is recomputed, add about 3.7 h (CNN), 3.5 h (CNN tuning), 2.5 h (Samsun CNN) and under 1 h (three cities) |
 | `03_calibration.ipynb` | `results/calibration_*.csv` | a few minutes with the saved results; about 3 h if everything is recomputed |
 
 ### Saved results and reproducibility

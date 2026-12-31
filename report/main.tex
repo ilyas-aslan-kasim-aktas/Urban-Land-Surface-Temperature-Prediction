@@ -234,7 +234,7 @@ If the error is a shift, a few measurements in the target city should correct it
 
 On Dataset~1 there is less to gain, because both cities were imaged on the same days. In Ankara, correcting each date with 10 cells closes 77\% of the gap of Ridge, 45\% of Random Forest and 32\% of the CNN. In Konya it closes 14\% for Ridge and nothing for the CNN. This fits the decomposition of the error: in Ankara, the shift explains 55\% of the gap of Ridge, but only 28\% for Random Forest and 14\% for the CNN. A shift repairs less of the error of a more flexible model.
 
-A single labelled cell is not enough; in about 70\% of the cases it makes the predictions worse. With 50 cells in Ankara or 100 in Konya, a small local Ridge model is as good as the corrected one (about 300--600 labels, six dates per cell), so the other city's model is no longer needed.
+A single labelled cell is not enough; on Dataset~1 it makes the predictions worse in about two thirds of the cases. With 50 cells in Ankara or 100 in Konya, a small local Ridge model is as good as the corrected one (about 300--600 labels, six dates per cell), so the other city's model is no longer needed.
 
 \begin{figure}[t]
 \centering
